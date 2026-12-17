@@ -245,7 +245,7 @@
       padding: 1px;
     }
     .cell.revealed.mine-hit {
-      background: #ff0000;
+      background: #ff9eb5;
       border: 1px solid #808080;
     }
     .cell.wrong-flag::after {
@@ -257,7 +257,7 @@
       line-height: 1;
       pointer-events: none;
     }
-    .cell .flag, .cell .mine { width: 15px; height: 15px; display: block; pointer-events: none; }
+    .cell .flag, .cell .flower { width: 15px; height: 15px; display: block; pointer-events: none; }
 
     .n1 { color: #0000ff; }
     .n2 { color: #008000; }
@@ -369,11 +369,15 @@
       <div class="titlebar-left">
         <span class="titlebar-icon" aria-hidden="true">
           <svg width="16" height="16" viewBox="0 0 16 16" xmlns="http://www.w3.org/2000/svg">
-            <circle cx="8" cy="9" r="4.5" fill="#333"/>
-            <rect x="7.2" y="2" width="1.6" height="3" fill="#666"/>
-            <rect x="6" y="1.5" width="4" height="1.2" fill="#888"/>
-            <path d="M10.5 2 L12 0.5 M12 2 L10.5 0.5" stroke="#ff0" stroke-width="0.8"/>
-            <circle cx="6.5" cy="7.8" r="1" fill="#888"/>
+            <path d="M8 8.2 V14.5" stroke="#2e9e3e" stroke-width="1.5" stroke-linecap="round"/>
+            <path d="M8 12.2 C5.4 12.2 4.2 10.6 4 9.4 C6.4 9.4 7.6 10.6 8 12.2 Z" fill="#3cc24a"/>
+            <path d="M8 13.2 C10.6 13.2 11.8 11.6 12 10.4 C9.6 10.4 8.4 11.6 8 13.2 Z" fill="#3cc24a"/>
+            <circle cx="8" cy="4.3" r="2.1" fill="#ff7eb6"/>
+            <circle cx="10.1" cy="5.8" r="2.1" fill="#ff7eb6"/>
+            <circle cx="9.3" cy="8.3" r="2.1" fill="#ff7eb6"/>
+            <circle cx="6.7" cy="8.3" r="2.1" fill="#ff7eb6"/>
+            <circle cx="5.9" cy="5.8" r="2.1" fill="#ff7eb6"/>
+            <circle cx="8" cy="6.6" r="1.7" fill="#ffd93b"/>
           </svg>
         </span>
         <span>Сапёр</span>
@@ -411,7 +415,7 @@
 
     <div class="outer">
       <div class="status">
-        <div class="counter" aria-label="Осталось мин"><span class="digits" id="mine-counter">010</span></div>
+        <div class="counter" aria-label="Осталось цветочков"><span class="digits" id="mine-counter">010</span></div>
         <button class="face-btn" id="face-btn" type="button" aria-label="Новая игра" title="Новая игра">
           <svg class="face" id="face-svg" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg">
             <circle cx="12" cy="12" r="10" fill="#ffff00" stroke="#000" stroke-width="1"/>
@@ -443,7 +447,7 @@
           <input type="number" id="custom-width" min="9" max="30" value="9">
         </div>
         <div class="modal-row">
-          <label for="custom-mines">Мины (10-668):</label>
+          <label for="custom-mines">Цветочки (10-668):</label>
           <input type="number" id="custom-mines" min="10" max="668" value="10">
         </div>
       </div>
@@ -459,13 +463,13 @@
       <div class="modal-title" id="about-title">О программе «Сапёр»</div>
       <div class="modal-body" style="line-height:1.5;">
         <p style="margin:0 0 8px;"><strong>Сапёр</strong> — веб-версия классической игры Windows.</p>
-        <p style="margin:0 0 8px;">Цель: открыть все клетки, где нет мин, как можно быстрее.</p>
+        <p style="margin:0 0 8px;">Цель: открыть все клетки, где нет цветочков, как можно быстрее.</p>
         <p style="margin:0 0 8px;"><strong>Управление:</strong><br>
         Левая кнопка — открыть клетку.<br>
         Правая кнопка — поставить флажок, затем знак вопроса, затем снять метку.<br>
         Клик по открытой цифре (или средняя кнопка) — открыть соседние клетки, если вокруг цифры стоит нужное число флажков.<br>
         F2 или смайлик — новая игра.</p>
-        <p style="margin:0;">Число на клетке показывает, сколько мин находится в восьми соседних клетках.</p>
+        <p style="margin:0;">Число на клетке показывает, сколько цветочков находится в восьми соседних клетках.</p>
       </div>
       <div class="modal-actions">
         <button type="button" class="btn btn-default" id="about-ok">ОК</button>
@@ -718,9 +722,9 @@
         if (cell.revealed) {
           el.classList.add('revealed');
           if (cell.mine) {
-            el.innerHTML = mineSvg();
+            el.innerHTML = flowerSvg();
             if (cell.exploded) el.classList.add('mine-hit');
-            el.setAttribute('aria-label', 'Мина');
+            el.setAttribute('aria-label', 'Цветочек');
           } else if (cell.adjacent > 0) {
             el.textContent = String(cell.adjacent);
             el.classList.add('n' + cell.adjacent);
@@ -755,16 +759,17 @@
         '</svg>';
       }
 
-      function mineSvg() {
-        return '<svg class="mine" viewBox="0 0 16 16" xmlns="http://www.w3.org/2000/svg">' +
-          '<circle cx="8" cy="8" r="4" fill="#000"/>' +
-          '<rect x="7.2" y="1" width="1.6" height="14" fill="#000"/>' +
-          '<rect x="1" y="7.2" width="14" height="1.6" fill="#000"/>' +
-          '<rect x="2.8" y="2.8" width="1.6" height="1.6" fill="#000" transform="rotate(0 3.6 3.6)"/>' +
-          '<rect x="11.6" y="2.8" width="1.6" height="1.6" fill="#000"/>' +
-          '<rect x="2.8" y="11.6" width="1.6" height="1.6" fill="#000"/>' +
-          '<rect x="11.6" y="11.6" width="1.6" height="1.6" fill="#000"/>' +
-          '<circle cx="6.5" cy="6.5" r="1.2" fill="#fff"/>' +
+      function flowerSvg() {
+        return '<svg class="flower" viewBox="0 0 16 16" xmlns="http://www.w3.org/2000/svg">' +
+          '<path d="M8 8.2 V14.5" stroke="#2e9e3e" stroke-width="1.5" stroke-linecap="round"/>' +
+          '<path d="M8 12.2 C5.4 12.2 4.2 10.6 4 9.4 C6.4 9.4 7.6 10.6 8 12.2 Z" fill="#3cc24a"/>' +
+          '<path d="M8 13.2 C10.6 13.2 11.8 11.6 12 10.4 C9.6 10.4 8.4 11.6 8 13.2 Z" fill="#3cc24a"/>' +
+          '<circle cx="8" cy="4.3" r="2.1" fill="#ff7eb6"/>' +
+          '<circle cx="10.1" cy="5.8" r="2.1" fill="#ff7eb6"/>' +
+          '<circle cx="9.3" cy="8.3" r="2.1" fill="#ff7eb6"/>' +
+          '<circle cx="6.7" cy="8.3" r="2.1" fill="#ff7eb6"/>' +
+          '<circle cx="5.9" cy="5.8" r="2.1" fill="#ff7eb6"/>' +
+          '<circle cx="8" cy="6.6" r="1.7" fill="#ffd93b"/>' +
         '</svg>';
       }
 
@@ -855,7 +860,7 @@
               // show it as wrong flag
               const el = cell.el;
               el.className = 'cell revealed wrong-flag';
-              el.innerHTML = mineSvg();
+              el.innerHTML = flowerSvg();
               el.setAttribute('aria-label', 'Неверный флаг');
             }
           }
