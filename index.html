@@ -13,6 +13,7 @@
       --darker: #000000;
     }
     * { box-sizing: border-box; }
+    [hidden] { display: none !important; }
     body {
       margin: 0;
       min-height: 100vh;
@@ -103,6 +104,8 @@
       white-space: nowrap;
     }
     .dropdown button:hover { background: #000080; color: #fff; }
+    .dropdown button:disabled { color: #808080; cursor: default; }
+    .dropdown button:disabled:hover { background: none; color: #808080; }
     .dropdown button .check {
       position: absolute;
       left: 6px;
@@ -328,6 +331,96 @@
       background: #fff;
       color: #000;
     }
+    .modal-row select {
+      width: 170px;
+      padding: 3px 4px;
+      font: inherit;
+      font-size: 12px;
+      border-top: 2px solid var(--mid);
+      border-left: 2px solid var(--mid);
+      border-right: 2px solid var(--light);
+      border-bottom: 2px solid var(--light);
+      background: #fff;
+      color: #000;
+    }
+    #net-code-input {
+      width: 96px;
+      text-transform: uppercase;
+      letter-spacing: 2px;
+      font-family: Consolas, "Courier New", monospace;
+      font-weight: bold;
+    }
+    .net-bar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      padding: 4px 6px;
+      margin-bottom: 6px;
+      background: #000080;
+      color: #fff;
+      font-size: 12px;
+      border-top: 2px solid var(--light);
+      border-left: 2px solid var(--light);
+      border-right: 2px solid var(--mid);
+      border-bottom: 2px solid var(--mid);
+    }
+    .net-bar-info { display: flex; align-items: center; gap: 6px; white-space: nowrap; }
+    .net-badge {
+      background: #fff;
+      color: #000080;
+      font-weight: bold;
+      font-size: 10px;
+      padding: 1px 4px;
+    }
+    .net-status { flex: 1; text-align: center; font-weight: bold; }
+    .net-status.my-turn { color: #ffff66; }
+    .net-status.their-turn { color: #d8d8ff; }
+    .net-status.win { color: #b6ffb6; }
+    .net-status.lose { color: #ffb3b3; }
+    .net-status.warn { color: #ffd27a; }
+    .net-leave {
+      background: var(--bg);
+      color: #000;
+      border-top: 1px solid var(--light);
+      border-left: 1px solid var(--light);
+      border-right: 1px solid #404040;
+      border-bottom: 1px solid #404040;
+      font: inherit;
+      font-size: 11px;
+      padding: 2px 6px;
+      cursor: pointer;
+    }
+    .net-leave:active {
+      border-top-color: #404040;
+      border-left-color: #404040;
+      border-right-color: var(--light);
+      border-bottom-color: var(--light);
+    }
+    .net-note { margin: 0 0 10px; line-height: 1.45; }
+    .net-actions { display: flex; justify-content: flex-end; margin: 0 0 8px; }
+    .net-or { text-align: center; color: #404040; margin: 8px 0; font-size: 11px; }
+    .net-error { color: #b00000; min-height: 15px; margin-top: 4px; font-size: 11px; text-align: center; }
+    .net-code-big {
+      font-family: Consolas, "Courier New", monospace;
+      font-size: 32px;
+      font-weight: bold;
+      text-align: center;
+      letter-spacing: 6px;
+      background: #fff;
+      border-top: 2px solid var(--mid);
+      border-left: 2px solid var(--mid);
+      border-right: 2px solid var(--light);
+      border-bottom: 2px solid var(--light);
+      padding: 8px 4px 8px 10px;
+      margin: 6px 0 12px;
+      color: #000080;
+      user-select: all;
+      -webkit-user-select: all;
+    }
+    .net-waiting-label, .net-waiting-text { text-align: center; margin: 6px 0; }
+    .net-result-text { font-size: 15px; font-weight: bold; margin: 4px 0 8px; text-align: center; }
+    .net-result-sub { font-size: 12px; text-align: center; margin: 0 0 8px; color: #404040; }
     .modal-actions {
       display: flex;
       justify-content: flex-end;
@@ -393,6 +486,8 @@
       <div class="menu-item" id="menu-game" tabindex="0">
         <span><span class="u">И</span>гра</span>
         <div class="dropdown" id="dropdown-game">
+          <button type="button" data-action="network"><span class="check"></span>Сетевая игра на двоих...</button>
+          <div class="sep"></div>
           <button type="button" data-action="new"><span class="check"></span>Новая<span class="shortcut">F2</span></button>
           <div class="sep"></div>
           <button type="button" data-level="beginner"><span class="check" id="check-beginner">✓</span>Новичок</button>
@@ -414,6 +509,14 @@
     </div>
 
     <div class="outer">
+      <div class="net-bar" id="net-bar" hidden>
+        <div class="net-bar-info">
+          <span class="net-badge" id="net-role">СЕТЬ</span>
+          <span>Комната: <strong id="net-code-display">-----</strong></span>
+        </div>
+        <div class="net-status" id="net-status">Ожидание…</div>
+        <button type="button" class="net-leave" id="net-leave">Выйти</button>
+      </div>
       <div class="status">
         <div class="counter" aria-label="Осталось цветочков"><span class="digits" id="mine-counter">010</span></div>
         <button class="face-btn" id="face-btn" type="button" aria-label="Новая игра" title="Новая игра">
@@ -432,7 +535,7 @@
       </div>
     </div>
   </div>
-  <div class="hint">Левая кнопка — открыть, правая — флаг/вопрос, двойной/средний клик по числу — открыть соседей.</div>
+  <div class="hint">Левая кнопка — открыть, правая — флаг/вопрос, двойной/средний клик по числу — открыть соседей. Сетевая игра на двоих — в меню «Игра».</div>
 
   <div class="modal-backdrop" id="custom-modal">
     <div class="modal" role="dialog" aria-modal="true" aria-labelledby="custom-title">
@@ -464,6 +567,7 @@
       <div class="modal-body" style="line-height:1.5;">
         <p style="margin:0 0 8px;"><strong>Сапёр</strong> — веб-версия классической игры Windows.</p>
         <p style="margin:0 0 8px;">Цель: открыть все клетки, где нет цветочков, как можно быстрее.</p>
+        <p style="margin:0 0 8px;"><strong>Сетевая игра на двоих:</strong> меню «Игра» → «Сетевая игра на двоих…». Игроки ходят по очереди и открывают клетки на одном поле. Кто первым откроет цветочек — тот сразу проигрывает.</p>
         <p style="margin:0 0 8px;"><strong>Управление:</strong><br>
         Левая кнопка — открыть клетку.<br>
         Правая кнопка — поставить флажок, затем знак вопроса, затем снять метку.<br>
@@ -492,6 +596,63 @@
     </div>
   </div>
 
+  <div class="modal-backdrop" id="net-modal">
+    <div class="modal" role="dialog" aria-modal="true" aria-labelledby="net-title">
+      <div class="modal-title" id="net-title">Сетевая игра на двоих</div>
+      <div class="modal-body">
+        <div id="net-lobby-view">
+          <p class="net-note">Открывайте клетки по очереди. Кто первым откроет цветочек — тот проигрывает.</p>
+          <div class="modal-row">
+            <label for="net-level">Сложность:</label>
+            <select id="net-level">
+              <option value="beginner">Новичок (9×9, 10)</option>
+              <option value="intermediate">Любитель (16×16, 40)</option>
+              <option value="expert">Профессионал (16×30, 99)</option>
+            </select>
+          </div>
+          <div class="net-actions">
+            <button type="button" class="btn btn-default" id="net-create">Создать комнату</button>
+          </div>
+          <div class="net-or">— или подключитесь по коду —</div>
+          <div class="modal-row">
+            <label for="net-code-input">Код комнаты:</label>
+            <input type="text" id="net-code-input" maxlength="5" placeholder="1ABCD" autocomplete="off" spellcheck="false">
+          </div>
+          <div class="net-actions">
+            <button type="button" class="btn" id="net-join">Подключиться</button>
+          </div>
+          <div class="net-error" id="net-error" role="alert"></div>
+        </div>
+        <div id="net-waiting-view" hidden>
+          <p class="net-waiting-label">Код комнаты для второго игрока:</p>
+          <div class="net-code-big" id="net-room-code">1ABCD</div>
+          <p class="net-waiting-text" id="net-waiting-text">Ожидание второго игрока…</p>
+        </div>
+        <div id="net-connecting-view" hidden>
+          <p class="net-waiting-text" id="net-connecting-text">Подключение…</p>
+        </div>
+      </div>
+      <div class="modal-actions">
+        <button type="button" class="btn" id="net-cancel">Закрыть</button>
+      </div>
+    </div>
+  </div>
+
+  <div class="modal-backdrop" id="net-result-modal">
+    <div class="modal" role="dialog" aria-modal="true" aria-labelledby="net-result-title">
+      <div class="modal-title" id="net-result-title">Игра окончена</div>
+      <div class="modal-body">
+        <p class="net-result-text" id="net-result-text"></p>
+        <p class="net-result-sub" id="net-result-sub"></p>
+      </div>
+      <div class="modal-actions">
+        <button type="button" class="btn btn-default" id="net-rematch">Сыграть ещё раз</button>
+        <button type="button" class="btn" id="net-result-leave">Выйти</button>
+      </div>
+    </div>
+  </div>
+
+  <script src="mqtt.min.js"></script>
   <script>
     (function () {
       'use strict';
@@ -516,6 +677,32 @@
       const customModal = document.getElementById('custom-modal');
       const aboutModal = document.getElementById('about-modal');
       const bestModal = document.getElementById('best-modal');
+      // Network UI
+      const netBarEl = document.getElementById('net-bar');
+      const netRoleEl = document.getElementById('net-role');
+      const netCodeDisplayEl = document.getElementById('net-code-display');
+      const netStatusEl = document.getElementById('net-status');
+      const netLeaveBtn = document.getElementById('net-leave');
+      const netModal = document.getElementById('net-modal');
+      const netLobbyView = document.getElementById('net-lobby-view');
+      const netWaitingView = document.getElementById('net-waiting-view');
+      const netConnectingView = document.getElementById('net-connecting-view');
+      const netLevelSel = document.getElementById('net-level');
+      const netCreateBtn = document.getElementById('net-create');
+      const netJoinBtn = document.getElementById('net-join');
+      const netCodeInput = document.getElementById('net-code-input');
+      const netErrorEl = document.getElementById('net-error');
+      const netRoomCodeEl = document.getElementById('net-room-code');
+      const netWaitingTextEl = document.getElementById('net-waiting-text');
+      const netConnectingTextEl = document.getElementById('net-connecting-text');
+      const netCancelBtn = document.getElementById('net-cancel');
+      const netResultModal = document.getElementById('net-result-modal');
+      const netResultTitleEl = document.getElementById('net-result-title');
+      const netResultTextEl = document.getElementById('net-result-text');
+      const netResultSubEl = document.getElementById('net-result-sub');
+      const netRematchBtn = document.getElementById('net-rematch');
+      const netResultLeaveBtn = document.getElementById('net-result-leave');
+      const gameMenuButtons = Array.prototype.slice.call(document.querySelectorAll('#dropdown-game button'));
 
       // --- Game state ---
       let currentLevel = 'beginner';
@@ -531,6 +718,43 @@
       let mouseDown = false;
       let mouseDownButton = 0;
       let chordButtons = 0; // track buttons held for chord
+
+      // --- Network game state ---
+      const NET_BROKERS = [
+        { url: 'wss://public.cloud.shiftr.io', digit: '1', username: 'public', password: 'public' }
+      ];
+      const NET_TOPIC_PREFIX = 'sapperflower/v1/';
+      const NET_CODE_CHARS = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
+      const NET_CODE_LEN = 5;
+      const NET_HEARTBEAT_MS = 3000;
+      const NET_TIMEOUT_MS = 15000;
+      let netRole = null;          // null | 'host' | 'guest'
+      let netCode = null;
+      let netBrokerIdx = 0;
+      let netClient = null;        // MQTT client
+      let netClientId = null;
+      let netHostTopic = null;     // guest -> host
+      let netGuestTopic = null;    // host -> guest
+      let netBrokerReady = false;
+      let netConnectTimer = null;
+      let netGuestId = null;       // active guest client id (host side)
+      let netGuestLastSeen = 0;
+      let netHostLastSeen = 0;
+      let netHostLost = false;
+      let netHeartbeatTimer = null;
+      let netWatchTimer = null;
+      let netLevel = 'beginner';
+      let netGameStarted = false;
+      let currentTurn = null;      // 'host' | 'guest'
+      let netLoser = null;         // 'host' | 'guest' | null
+      let netResultShown = false;
+      let netNextStarter = 'host';
+      let netRematchPending = false;
+      let netJoinTimer = null;
+      let netFlashTimer = null;
+      let netLeaving = false;
+      let soloLevel = 'beginner';
+      let soloCustom = null;
 
       // --- Faces (inline SVG) ---
       const FACES = {
@@ -591,6 +815,8 @@
           flagged: false,
           question: false,
           adjacent: 0,
+          exploded: false,
+          wrongFlag: false,
           el: null
         };
       }
@@ -721,7 +947,11 @@
 
         if (cell.revealed) {
           el.classList.add('revealed');
-          if (cell.mine) {
+          if (cell.wrongFlag) {
+            el.innerHTML = flowerSvg();
+            el.classList.add('wrong-flag');
+            el.setAttribute('aria-label', 'Неверный флаг');
+          } else if (cell.mine) {
             el.innerHTML = flowerSvg();
             if (cell.exploded) el.classList.add('mine-hit');
             el.setAttribute('aria-label', 'Цветочек');
@@ -840,11 +1070,12 @@
           }
         }
         updateMineCounter();
-        saveBestTime();
+        if (!isNet()) saveBestTime();
       }
 
       function loseGame() {
         gameState = STATE.LOST;
+        if (isNet() && netRole === 'host') netLoser = currentTurn;
         stopTimer();
         setFace('dead');
         // Reveal all mines, mark wrong flags
@@ -857,17 +1088,14 @@
             }
             if (!cell.mine && cell.flagged) {
               cell.revealed = true;
-              // show it as wrong flag
-              const el = cell.el;
-              el.className = 'cell revealed wrong-flag';
-              el.innerHTML = flowerSvg();
-              el.setAttribute('aria-label', 'Неверный флаг');
+              cell.wrongFlag = true;
+              renderCell(cell);
             }
           }
         }
       }
 
-      function toggleFlag(cell) {
+      function applyToggleFlag(cell) {
         if (cell.revealed) return;
         if (!cell.flagged && !cell.question) {
           cell.flagged = true;
@@ -888,24 +1116,37 @@
       }
 
       function chord(cell) {
-        if (!cell.revealed || cell.adjacent <= 0) return;
+        if (!cell.revealed || cell.adjacent <= 0) return false;
         let flaggedAround = 0;
         for (const [nr, nc] of neighbors(cell.r, cell.c)) {
           if (getCell(nr, nc).flagged) flaggedAround++;
         }
-        if (flaggedAround !== cell.adjacent) return;
+        if (flaggedAround !== cell.adjacent) return false;
+        let changed = false;
         for (const [nr, nc] of neighbors(cell.r, cell.c)) {
           const n = getCell(nr, nc);
           if (!n.revealed && !n.flagged) {
+            changed = true;
             reveal(n);
-            if (gameState === STATE.LOST) return;
+            if (gameState === STATE.LOST || gameState === STATE.WON) return true;
           }
         }
+        return changed;
       }
 
       function handlePrimaryAction(cell) {
         if (gameState === STATE.WON || gameState === STATE.LOST) return;
-        if (cell.flagged) return;
+        if (cell.flagged || cell.revealed) return;
+
+        if (isNet()) {
+          if (!canActNow()) return;
+          if (netRole === 'guest') {
+            sendGuestAction('reveal', cell);
+          } else {
+            performHostReveal(cell, 'host');
+          }
+          return;
+        }
 
         if (firstClick) {
           firstClick = false;
@@ -950,7 +1191,7 @@
           }
         } else if (e.button === 2) {
           // Classic behavior: place flag on right-button press
-          toggleFlag(cell);
+          requestToggleFlag(cell);
         }
       }
 
@@ -991,7 +1232,7 @@
         chordButtons = 0;
 
         if (gameState === STATE.WON || gameState === STATE.LOST) {
-          setFace(gameState === STATE.WON ? 'win' : 'dead');
+          setFace(faceForState());
           return;
         }
 
@@ -999,7 +1240,7 @@
         if (!cell) return;
 
         if (wasChord) {
-          chord(cell);
+          requestChord(cell);
           return;
         }
 
@@ -1024,8 +1265,7 @@
           mouseDownButton = 0;
           chordButtons = 0;
           if (gameState === STATE.PLAYING || gameState === STATE.READY) setFace('smile');
-          else if (gameState === STATE.WON) setFace('win');
-          else if (gameState === STATE.LOST) setFace('dead');
+          else if (gameState === STATE.WON || gameState === STATE.LOST) setFace(faceForState());
         }
       });
 
@@ -1048,18 +1288,17 @@
 
       // --- Face button ---
       faceBtn.addEventListener('mousedown', function (e) {
-        if (e.button !== 0) return;
+        if (e.button !== 0 || isNet()) return;
         faceBtn.classList.add('pressed');
         setFace('pressed');
       });
       faceBtn.addEventListener('mouseleave', function () {
+        if (isNet()) return;
         faceBtn.classList.remove('pressed');
-        if (gameState === STATE.WON) setFace('win');
-        else if (gameState === STATE.LOST) setFace('dead');
-        else setFace('smile');
+        setFace(faceForState());
       });
       faceBtn.addEventListener('mouseup', function (e) {
-        if (e.button !== 0) return;
+        if (e.button !== 0 || isNet()) return;
         if (faceBtn.classList.contains('pressed')) {
           faceBtn.classList.remove('pressed');
           newGame(currentLevel, currentLevel === 'custom' ? { rows, cols, mines: totalMines } : null);
@@ -1068,7 +1307,7 @@
       // Also support click for keyboard activation
       faceBtn.addEventListener('click', function (e) {
         // handled by mouseup; but keyboard triggers click
-        if (e.detail === 0) {
+        if (e.detail === 0 && !isNet()) {
           newGame(currentLevel, currentLevel === 'custom' ? { rows, cols, mines: totalMines } : null);
         }
       });
@@ -1113,7 +1352,9 @@
         const action = btn.dataset.action;
         const level = btn.dataset.level;
 
-        if (action === 'new') {
+        if (action === 'network') {
+          openNetModal();
+        } else if (action === 'new') {
           newGame(currentLevel, currentLevel === 'custom' ? { rows, cols, mines: totalMines } : null);
         } else if (level && level !== 'custom') {
           newGame(level);
@@ -1252,13 +1493,16 @@
       window.addEventListener('keydown', function (e) {
         if (e.key === 'F2') {
           e.preventDefault();
-          newGame(currentLevel, currentLevel === 'custom' ? { rows, cols, mines: totalMines } : null);
+          if (!isNet()) {
+            newGame(currentLevel, currentLevel === 'custom' ? { rows, cols, mines: totalMines } : null);
+          }
         }
         if (e.key === 'Escape') {
           closeMenus();
           closeCustomModal();
           closeAboutModal();
           closeBestModal();
+          if (netModal.classList.contains('show')) cancelNetLobby();
         }
       });
 
@@ -1266,6 +1510,1034 @@
       document.getElementById('window').addEventListener('contextmenu', function (e) {
         e.preventDefault();
       });
+
+      // --- Network helpers & game flow ---
+      function isNet() {
+        return netRole === 'host' || netRole === 'guest';
+      }
+
+      function netTopic(suffix, code) {
+        return NET_TOPIC_PREFIX + (code || netCode) + '/' + suffix;
+      }
+
+      function makeClientId() {
+        let id = 'sf_';
+        for (let i = 0; i < 14; i++) {
+          id += NET_CODE_CHARS.charAt(Math.floor(Math.random() * NET_CODE_CHARS.length)).toLowerCase();
+        }
+        return id;
+      }
+
+      function findBrokerIdxByDigit(digit) {
+        for (let i = 0; i < NET_BROKERS.length; i++) {
+          if (NET_BROKERS[i].digit === digit) return i;
+        }
+        return -1;
+      }
+
+      function isNetLinkOpen() {
+        const now = Date.now();
+        if (netRole === 'host') {
+          return !!(netClient && netClient.connected && netBrokerReady &&
+            netGuestId && netGuestLastSeen && (now - netGuestLastSeen < NET_TIMEOUT_MS));
+        }
+        if (netRole === 'guest') {
+          return !!(netClient && netClient.connected && netBrokerReady &&
+            !netHostLost && netHostLastSeen && (now - netHostLastSeen < NET_TIMEOUT_MS));
+        }
+        return false;
+      }
+
+      function publishToHost(msg) {
+        if (!netClient || !netClient.connected || !netHostTopic) return false;
+        try {
+          netClient.publish(netHostTopic, JSON.stringify(msg), { qos: 1 });
+          return true;
+        } catch (e) {
+          return false;
+        }
+      }
+
+      function publishToGuest(msg) {
+        if (!netClient || !netClient.connected || !netGuestTopic) return false;
+        try {
+          netClient.publish(netGuestTopic, JSON.stringify(msg), { qos: 1 });
+          return true;
+        } catch (e) {
+          return false;
+        }
+      }
+
+      function faceForState() {
+        if (gameState === STATE.WON) return 'win';
+        if (gameState === STATE.LOST) {
+          if (isNet()) return netLoser === netRole ? 'dead' : 'win';
+          return 'dead';
+        }
+        return 'smile';
+      }
+
+      function updateNetworkFace() {
+        if (!isNet()) return;
+        setFace(faceForState());
+      }
+
+      function setGameMenuDisabled(disabled) {
+        for (let i = 0; i < gameMenuButtons.length; i++) {
+          gameMenuButtons[i].disabled = !!disabled;
+        }
+      }
+
+      function canActNow() {
+        if (!isNet()) return true;
+        if (!netGameStarted) return false;
+        if (!isNetLinkOpen()) {
+          if (netRole === 'guest' && netHostLost) flashNetStatus('Связь с соперником потеряна');
+          else flashNetStatus('Соперник не в сети');
+          return false;
+        }
+        if (gameState !== STATE.READY && gameState !== STATE.PLAYING) return false;
+        if (currentTurn !== netRole) {
+          flashNetStatus('Сейчас ход соперника');
+          return false;
+        }
+        return true;
+      }
+
+      function flashNetStatus(text) {
+        if (!isNet()) return;
+        if (netFlashTimer) clearTimeout(netFlashTimer);
+        netStatusEl.textContent = text;
+        netStatusEl.className = 'net-status warn';
+        netFlashTimer = setTimeout(function () {
+          netFlashTimer = null;
+          if (isNet()) updateNetBar();
+        }, 1400);
+      }
+
+      function updateNetBar() {
+        if (netFlashTimer) {
+          clearTimeout(netFlashTimer);
+          netFlashTimer = null;
+        }
+        if (!isNet() || !netGameStarted) {
+          netBarEl.hidden = true;
+          return;
+        }
+        netBarEl.hidden = false;
+        netCodeDisplayEl.textContent = netCode || '-----';
+        netRoleEl.textContent = netRole === 'host' ? 'ХОЗЯИН' : 'ГОСТЬ';
+
+        let statusText = '';
+        let statusClass = 'net-status';
+        if (gameState === STATE.WON) {
+          statusText = 'Ничья — поле очищено!';
+          statusClass += ' win';
+        } else if (gameState === STATE.LOST) {
+          if (netLoser === netRole) {
+            statusText = 'Вы проиграли';
+            statusClass += ' lose';
+          } else {
+            statusText = 'Вы победили';
+            statusClass += ' win';
+          }
+        } else if (!isNetLinkOpen()) {
+          statusText = netRole === 'host'
+            ? 'Соперник отключился. Ожидание переподключения…'
+            : 'Связь с соперником потеряна';
+          statusClass += ' warn';
+        } else if (netRematchPending) {
+          statusText = 'Ожидание новой игры…';
+          statusClass += ' their-turn';
+        } else if (currentTurn === netRole) {
+          statusText = 'Ваш ход';
+          statusClass += ' my-turn';
+        } else {
+          statusText = 'Ход соперника';
+          statusClass += ' their-turn';
+        }
+        netStatusEl.textContent = statusText;
+        netStatusEl.className = statusClass;
+      }
+
+      function showNetError(message) {
+        netErrorEl.textContent = message || '';
+      }
+
+      function clearNetError() {
+        netErrorEl.textContent = '';
+      }
+
+      function setNetModalView(view) {
+        netLobbyView.hidden = view !== 'lobby';
+        netWaitingView.hidden = view !== 'waiting';
+        netConnectingView.hidden = view !== 'connecting';
+        netCancelBtn.textContent = view === 'lobby' ? 'Закрыть' : 'Отмена';
+        if (view === 'lobby') clearNetError();
+      }
+
+      function hideNetModal() {
+        netModal.classList.remove('show');
+      }
+
+      function rememberSoloState() {
+        soloLevel = currentLevel;
+        soloCustom = currentLevel === 'custom'
+          ? { rows: rows, cols: cols, mines: totalMines }
+          : null;
+      }
+
+      function openNetModal() {
+        if (isNet()) return;
+        rememberSoloState();
+        clearNetError();
+        netCodeInput.value = '';
+        netLevelSel.value = netLevel;
+        setNetModalView('lobby');
+        netModal.classList.add('show');
+      }
+
+      function generateRoomCode(brokerIdx) {
+        const broker = NET_BROKERS[brokerIdx] || NET_BROKERS[0];
+        let code = broker.digit;
+        for (let i = 1; i < NET_CODE_LEN; i++) {
+          code += NET_CODE_CHARS.charAt(Math.floor(Math.random() * NET_CODE_CHARS.length));
+        }
+        return code;
+      }
+
+      function normalizeCode(value) {
+        return String(value || '').toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, NET_CODE_LEN);
+      }
+
+      // --- Client actions (solo + network) ---
+      function requestToggleFlag(cell) {
+        if (cell.revealed) return;
+        if (isNet()) {
+          if (gameState !== STATE.READY && gameState !== STATE.PLAYING) return;
+          if (!canActNow()) return;
+          if (netRole === 'guest') {
+            sendGuestAction('flag', cell);
+            return;
+          }
+          applyToggleFlag(cell);
+          sendSnapshot();
+          updateNetBar();
+          return;
+        }
+        applyToggleFlag(cell);
+      }
+
+      function requestChord(cell) {
+        if (!cell.revealed || cell.adjacent <= 0) return;
+        if (isNet()) {
+          if (gameState !== STATE.READY && gameState !== STATE.PLAYING) return;
+          if (!canActNow()) return;
+          if (netRole === 'guest') {
+            sendGuestAction('chord', cell);
+            return;
+          }
+          if (chord(cell)) finishHostAction('host');
+          return;
+        }
+        chord(cell);
+      }
+
+      function sendGuestAction(action, cell) {
+        if (!isNetLinkOpen()) {
+          flashNetStatus('Соперник не в сети');
+          return;
+        }
+        const sent = publishToHost({
+          type: 'action',
+          action: action,
+          r: cell.r,
+          c: cell.c,
+          from: netClientId
+        });
+        if (!sent) flashNetStatus('Не удалось отправить ход');
+      }
+
+      // --- Host authoritative logic ---
+      function performHostReveal(cell, actor) {
+        if (gameState === STATE.WON || gameState === STATE.LOST) return;
+        if (cell.revealed || cell.flagged) return;
+        if (firstClick) {
+          firstClick = false;
+          placeMines(cell.r, cell.c);
+          gameState = STATE.PLAYING;
+          if (!timerId) startTimer();
+        }
+        reveal(cell);
+        finishHostAction(actor);
+      }
+
+      function finishHostAction(actor) {
+        if (netRole !== 'host') return;
+        if (gameState === STATE.PLAYING) {
+          currentTurn = actor === 'host' ? 'guest' : 'host';
+        }
+        if (gameState === STATE.WON || gameState === STATE.LOST) stopTimer();
+        updateNetworkFace();
+        sendSnapshot();
+        updateNetBar();
+        showNetworkResultIfNeeded();
+      }
+
+      function serializeNetworkState() {
+        let cells = '';
+        for (let r = 0; r < rows; r++) {
+          for (let c = 0; c < cols; c++) {
+            const cell = getCell(r, c);
+            let ch;
+            if (cell.wrongFlag) {
+              ch = 'W';
+            } else if (cell.revealed) {
+              if (cell.mine) ch = cell.exploded ? 'X' : 'M';
+              else ch = String(cell.adjacent);
+            } else if (cell.flagged) {
+              ch = 'F';
+            } else if (cell.question) {
+              ch = '?';
+            } else {
+              ch = '.';
+            }
+            cells += ch;
+          }
+        }
+        return {
+          rows: rows,
+          cols: cols,
+          totalMines: totalMines,
+          level: netLevel,
+          currentTurn: currentTurn,
+          state: gameState,
+          loser: netLoser,
+          seconds: seconds,
+          cells: cells
+        };
+      }
+
+      function sendSnapshot() {
+        if (netRole !== 'host') return;
+        if (!netGuestId) return;
+        publishToGuest({
+          type: 'sync',
+          snapshot: serializeNetworkState(),
+          from: netClientId
+        });
+      }
+
+      function hostStartRound(starter) {
+        if (netRole !== 'host') return;
+        netGameStarted = true;
+        netResultShown = false;
+        netRematchPending = false;
+        netLoser = null;
+        setGameMenuDisabled(true);
+        hideNetModal();
+        closeNetResultModal();
+
+        const preset = LEVELS[netLevel] || LEVELS.beginner;
+        rows = preset.rows;
+        cols = preset.cols;
+        totalMines = preset.mines;
+        stopTimer();
+        seconds = 0;
+        updateTimer();
+        flagsPlaced = 0;
+        revealedCount = 0;
+        firstClick = true;
+        gameState = STATE.READY;
+        currentTurn = starter;
+        netNextStarter = starter === 'host' ? 'guest' : 'host';
+        setFace('smile');
+        updateMineCounter();
+        buildBoard();
+        updateNetBar();
+        startTimer();
+        sendSnapshot();
+      }
+
+      // --- Guest snapshot application ---
+      function applyNetworkSnapshot(snap) {
+        if (netRole !== 'guest') return;
+        if (!snap || typeof snap !== 'object' || typeof snap.cells !== 'string') return;
+        const newRows = Number(snap.rows);
+        const newCols = Number(snap.cols);
+        if (!Number.isInteger(newRows) || !Number.isInteger(newCols) ||
+            newRows <= 0 || newCols <= 0 || snap.cells.length !== newRows * newCols) {
+          return;
+        }
+        if (netJoinTimer) {
+          clearTimeout(netJoinTimer);
+          netJoinTimer = null;
+        }
+        netGameStarted = true;
+        netHostLost = false;
+        netHostLastSeen = Date.now();
+        if (LEVELS[snap.level]) netLevel = snap.level;
+        setGameMenuDisabled(true);
+        hideNetModal();
+
+        if (rows !== newRows || cols !== newCols || !grid.length ||
+            grid.length !== newRows || grid[0].length !== newCols) {
+          rows = newRows;
+          cols = newCols;
+          buildBoard();
+        }
+        totalMines = Number(snap.totalMines) || 0;
+        gameState = snap.state || STATE.READY;
+        currentTurn = snap.currentTurn === 'guest' ? 'guest' : 'host';
+        netLoser = snap.loser === 'host' || snap.loser === 'guest' ? snap.loser : null;
+        netRematchPending = false;
+        netResultShown = false;
+
+        let flags = 0;
+        for (let r = 0; r < rows; r++) {
+          for (let c = 0; c < cols; c++) {
+            const cell = getCell(r, c);
+            const ch = snap.cells.charAt(r * cols + c);
+            cell.mine = false;
+            cell.revealed = false;
+            cell.flagged = false;
+            cell.question = false;
+            cell.adjacent = 0;
+            cell.exploded = false;
+            cell.wrongFlag = false;
+            if (ch === 'F') {
+              cell.flagged = true;
+              flags++;
+            } else if (ch === '?') {
+              cell.question = true;
+            } else if (ch === 'W') {
+              cell.revealed = true;
+              cell.flagged = true;
+              cell.wrongFlag = true;
+              flags++;
+            } else if (ch === 'M') {
+              cell.revealed = true;
+              cell.mine = true;
+            } else if (ch === 'X') {
+              cell.revealed = true;
+              cell.mine = true;
+              cell.exploded = true;
+            } else if (ch >= '0' && ch <= '8') {
+              cell.revealed = true;
+              cell.adjacent = parseInt(ch, 10);
+            }
+            renderCell(cell);
+          }
+        }
+        flagsPlaced = flags;
+        updateMineCounter();
+
+        firstClick = (gameState === STATE.READY);
+        revealedCount = 0;
+
+        stopTimer();
+        seconds = Number(snap.seconds) || 0;
+        updateTimer();
+        if (gameState === STATE.READY || gameState === STATE.PLAYING) {
+          netResultShown = false;
+          closeNetResultModal();
+          startTimer();
+        }
+
+        updateNetworkFace();
+        updateNetBar();
+        if (gameState === STATE.LOST || gameState === STATE.WON) {
+          showNetworkResultIfNeeded();
+        } else {
+          closeNetResultModal();
+        }
+      }
+
+      // --- Result modal ---
+      function showNetResult(title, text, sub, allowRematch) {
+        netResultTitleEl.textContent = title;
+        netResultTextEl.textContent = text;
+        netResultSubEl.textContent = sub || '';
+        netRematchBtn.hidden = !allowRematch;
+        netResultModal.classList.add('show');
+      }
+
+      function closeNetResultModal() {
+        netResultModal.classList.remove('show');
+      }
+
+      function showNetworkResultIfNeeded() {
+        if (!isNet() || !netGameStarted) return;
+        if (gameState !== STATE.LOST && gameState !== STATE.WON) return;
+        if (netResultShown) return;
+        netResultShown = true;
+        stopTimer();
+        if (gameState === STATE.WON) {
+          showNetResult('Ничья!', 'Поле очищено, и никто не открыл цветочек.', 'Можно сыграть ещё раз.', true);
+        } else if (netLoser === netRole) {
+          showNetResult('Вы проиграли!', 'Вы открыли цветочек 🌸', 'Соперник победил. Попробуйте ещё раз!', true);
+        } else {
+          showNetResult('Вы победили!', 'Соперник открыл цветочек 🌸', 'Поздравляем!', true);
+        }
+      }
+
+      function requestRematch() {
+        if (!isNet()) return;
+        if (gameState !== STATE.WON && gameState !== STATE.LOST) return;
+        if (netRole === 'host') {
+          hostStartRound(netNextStarter);
+          return;
+        }
+        if (!isNetLinkOpen()) {
+          showNetResult('Связь потеряна', 'Соперник не в сети. Выйдите и создайте новую комнату.', '', false);
+          return;
+        }
+        netRematchPending = true;
+        closeNetResultModal();
+        updateNetBar();
+        if (!publishToHost({ type: 'rematch', from: netClientId })) {
+          netRematchPending = false;
+          updateNetBar();
+        }
+      }
+
+      // --- Hosting / joining ---
+      function netMqttOptions(clientId, willTopic, willPayload) {
+        const broker = NET_BROKERS[netBrokerIdx] || NET_BROKERS[0];
+        const opts = {
+          clientId: clientId,
+          username: broker.username,
+          password: broker.password,
+          clean: true,
+          keepalive: 30,
+          connectTimeout: 5000,
+          reconnectPeriod: 1500,
+          resubscribe: true
+        };
+        if (willTopic) {
+          opts.will = {
+            topic: willTopic,
+            payload: JSON.stringify(willPayload),
+            qos: 1,
+            retain: false
+          };
+        }
+        return opts;
+      }
+
+      function clearNetConnectTimers() {
+        if (netConnectTimer) {
+          clearTimeout(netConnectTimer);
+          netConnectTimer = null;
+        }
+        if (netJoinTimer) {
+          clearTimeout(netJoinTimer);
+          netJoinTimer = null;
+        }
+      }
+
+      function stopNetTimers() {
+        if (netHeartbeatTimer) {
+          clearInterval(netHeartbeatTimer);
+          netHeartbeatTimer = null;
+        }
+        if (netWatchTimer) {
+          clearInterval(netWatchTimer);
+          netWatchTimer = null;
+        }
+        clearNetConnectTimers();
+      }
+
+      function startNetHeartbeat() {
+        if (!netHeartbeatTimer) {
+          netHeartbeatTimer = setInterval(function () {
+            if (!netClient || !netClient.connected || !netBrokerReady) return;
+            if (netRole === 'host') {
+              if (netGuestId) publishToGuest({ type: 'ping', from: netClientId });
+            } else if (netRole === 'guest') {
+              publishToHost({ type: 'ping', from: netClientId });
+            }
+          }, NET_HEARTBEAT_MS);
+        }
+        if (!netWatchTimer) {
+          netWatchTimer = setInterval(function () {
+            if (!isNet()) return;
+            const now = Date.now();
+            if (netRole === 'host') {
+              if (netGuestId && netGuestLastSeen && (now - netGuestLastSeen > NET_TIMEOUT_MS)) {
+                handleHostGuestLost();
+              }
+            } else if (netRole === 'guest') {
+              if (netGameStarted && !netHostLost && netHostLastSeen &&
+                  (now - netHostLastSeen > NET_TIMEOUT_MS)) {
+                handleGuestHostLost('Связь с соперником потеряна');
+              }
+            }
+          }, 1000);
+        }
+      }
+
+      function handleHostGuestLost() {
+        if (netRole !== 'host' || !netGuestId) return;
+        netGuestId = null;
+        netGuestLastSeen = 0;
+        if (netGameStarted && (gameState === STATE.READY || gameState === STATE.PLAYING)) {
+          stopTimer();
+        }
+        updateNetBar();
+      }
+
+      function startHosting() {
+        if (isNet()) return;
+        clearNetError();
+        const chosen = netLevelSel.value;
+        if (!LEVELS[chosen]) {
+          showNetError('Выберите сложность');
+          return;
+        }
+        netLevel = chosen;
+        netRole = 'host';
+        netGameStarted = false;
+        netBrokerReady = false;
+        netLoser = null;
+        netResultShown = false;
+        netRematchPending = false;
+        netNextStarter = 'host';
+        netGuestId = null;
+        netGuestLastSeen = 0;
+        netRoomCodeEl.textContent = '…';
+        setNetModalView('waiting');
+        createHostBroker(0);
+      }
+
+      function createHostBroker(brokerIdx) {
+        if (netRole !== 'host') return;
+        if (brokerIdx >= NET_BROKERS.length) {
+          cleanupNetworkSession();
+          setNetModalView('lobby');
+          showNetError('Не удалось подключиться к серверу сетевой игры. Проверьте интернет.');
+          return;
+        }
+        clearNetConnectTimers();
+        netBrokerIdx = brokerIdx;
+        netBrokerReady = false;
+        netCode = generateRoomCode(brokerIdx);
+        netHostTopic = netTopic('h');
+        netGuestTopic = netTopic('g');
+        netClientId = makeClientId();
+        netGuestId = null;
+        netGuestLastSeen = 0;
+        netRoomCodeEl.textContent = netCode;
+        netWaitingTextEl.textContent = 'Подключение к серверу…';
+
+        let client;
+        try {
+          client = mqtt.connect(
+            NET_BROKERS[brokerIdx].url,
+            netMqttOptions(netClientId, netGuestTopic, { type: 'bye', from: netClientId })
+          );
+        } catch (e) {
+          createHostBroker(brokerIdx + 1);
+          return;
+        }
+        netClient = client;
+        let attemptDone = false;
+
+        netConnectTimer = setTimeout(function () {
+          if (netClient !== client || attemptDone) return;
+          attemptDone = true;
+          netClient = null;
+          try { client.end(true); } catch (e) {}
+          createHostBroker(brokerIdx + 1);
+        }, 8000);
+
+        client.on('connect', function () {
+          if (netClient !== client) return;
+          attemptDone = true;
+          if (netConnectTimer) {
+            clearTimeout(netConnectTimer);
+            netConnectTimer = null;
+          }
+          client.subscribe(netHostTopic, { qos: 1 }, function (err) {
+            if (netClient !== client) return;
+            if (err) {
+              netClient = null;
+              try { client.end(true); } catch (e) {}
+              createHostBroker(brokerIdx + 1);
+              return;
+            }
+            netBrokerReady = true;
+            netWaitingTextEl.textContent = 'Ожидание второго игрока…';
+            startNetHeartbeat();
+          });
+        });
+
+        client.on('message', function (topic, payload) {
+          if (netClient !== client) return;
+          if (topic !== netHostTopic) return;
+          let msg;
+          try { msg = JSON.parse(payload.toString('utf8')); } catch (e) { return; }
+          onHostData(msg);
+        });
+
+        client.on('error', function (e) {
+          if (netClient !== client) return;
+          if (!attemptDone) {
+            attemptDone = true;
+            if (netConnectTimer) {
+              clearTimeout(netConnectTimer);
+              netConnectTimer = null;
+            }
+            netClient = null;
+            try { client.end(true); } catch (e2) {}
+            createHostBroker(brokerIdx + 1);
+            return;
+          }
+          if (netGameStarted) flashNetStatus('Ошибка сети');
+        });
+
+        client.on('close', function () {
+          if (netClient !== client) return;
+          if (netGameStarted) updateNetBar();
+        });
+
+        client.on('offline', function () {
+          if (netClient !== client) return;
+          if (netGameStarted) updateNetBar();
+        });
+      }
+
+      function handleHostHello(msg) {
+        if (netRole !== 'host' || !netBrokerReady || !netClient || !netClient.connected) return;
+        const guestId = (typeof msg.from === 'string' && msg.from) ? msg.from : 'guest';
+        const now = Date.now();
+        if (netGuestId && netGuestId !== guestId) {
+          if (netGuestLastSeen && (now - netGuestLastSeen <= NET_TIMEOUT_MS)) {
+            publishToGuest({ type: 'full' });
+            return;
+          }
+          netGuestId = null;
+          netGuestLastSeen = 0;
+        }
+        const isNew = netGuestId !== guestId;
+        netGuestId = guestId;
+        netGuestLastSeen = now;
+        if (!netGameStarted) {
+          hostStartRound('host');
+          return;
+        }
+        if (!timerId && (gameState === STATE.READY || gameState === STATE.PLAYING)) startTimer();
+        updateNetworkFace();
+        updateNetBar();
+        sendSnapshot();
+        if (isNew) showNetworkResultIfNeeded();
+      }
+
+      function onHostData(msg) {
+        if (!msg || typeof msg !== 'object') return;
+        if (netRole !== 'host' || !netBrokerReady) return;
+        if (msg.type === 'hello') {
+          handleHostHello(msg);
+          return;
+        }
+        if (msg.type === 'ping') {
+          if (netGuestId && msg.from === netGuestId) {
+            netGuestLastSeen = Date.now();
+          } else if (!netGuestId && msg.from) {
+            // Guest lost track of the host (or its hello was lost) — resync it.
+            handleHostHello(msg);
+          }
+          return;
+        }
+        if (msg.type === 'bye') {
+          if (netGuestId && (!msg.from || msg.from === netGuestId)) handleHostGuestLost();
+          return;
+        }
+        if (!netGuestId || (msg.from && msg.from !== netGuestId)) return;
+        if (msg.type === 'action') {
+          hostHandleGuestAction(msg);
+        } else if (msg.type === 'rematch') {
+          if (netGameStarted && (gameState === STATE.WON || gameState === STATE.LOST) && isNetLinkOpen()) {
+            hostStartRound(netNextStarter);
+          }
+        }
+      }
+
+      function hostHandleGuestAction(msg) {
+        if (netRole !== 'host' || !netGameStarted || !isNetLinkOpen()) return;
+        if (gameState !== STATE.READY && gameState !== STATE.PLAYING) return;
+        if (currentTurn !== 'guest') return;
+        const r = Number(msg.r);
+        const c = Number(msg.c);
+        if (!Number.isInteger(r) || !Number.isInteger(c) || !inBounds(r, c)) return;
+        const cell = getCell(r, c);
+
+        if (msg.action === 'flag') {
+          if (cell.revealed) return;
+          applyToggleFlag(cell);
+          sendSnapshot();
+          updateNetBar();
+        } else if (msg.action === 'reveal') {
+          if (cell.revealed || cell.flagged) return;
+          performHostReveal(cell, 'guest');
+        } else if (msg.action === 'chord') {
+          if (!cell.revealed || cell.adjacent <= 0) return;
+          if (chord(cell)) finishHostAction('guest');
+        }
+      }
+
+      function guestLobbyFail(message) {
+        if (netRole !== 'guest' || netGameStarted) return;
+        stopNetTimers();
+        const client = netClient;
+        netClient = null;
+        netClientId = null;
+        netHostTopic = null;
+        netGuestTopic = null;
+        netBrokerReady = false;
+        netHostLost = false;
+        netHostLastSeen = 0;
+        netRole = null;
+        netCode = null;
+        netGameStarted = false;
+        if (client) {
+          try { client.end(true); } catch (e) {}
+        }
+        setNetModalView('lobby');
+        showNetError(message);
+      }
+
+      function startJoining() {
+        if (isNet()) return;
+        clearNetError();
+        const code = normalizeCode(netCodeInput.value);
+        netCodeInput.value = code;
+        if (code.length !== NET_CODE_LEN) {
+          showNetError('Введите код комнаты из ' + NET_CODE_LEN + ' символов');
+          netCodeInput.focus();
+          return;
+        }
+        const brokerIdx = findBrokerIdxByDigit(code.charAt(0));
+        if (brokerIdx < 0) {
+          showNetError('Неверный код комнаты');
+          netCodeInput.focus();
+          return;
+        }
+        netRole = 'guest';
+        netCode = code;
+        netBrokerIdx = brokerIdx;
+        netBrokerReady = false;
+        netGameStarted = false;
+        netLoser = null;
+        netResultShown = false;
+        netRematchPending = false;
+        netHostLost = false;
+        netHostLastSeen = 0;
+        netGuestId = null;
+        netGuestLastSeen = 0;
+        netClientId = makeClientId();
+        netHostTopic = netTopic('h', code);
+        netGuestTopic = netTopic('g', code);
+        netConnectingTextEl.textContent = 'Подключение к комнате ' + code + '…';
+        setNetModalView('connecting');
+
+        let client;
+        try {
+          client = mqtt.connect(
+            NET_BROKERS[brokerIdx].url,
+            netMqttOptions(netClientId, netHostTopic, { type: 'bye', from: netClientId })
+          );
+        } catch (e) {
+          netRole = null;
+          netCode = null;
+          netClientId = null;
+          netHostTopic = null;
+          netGuestTopic = null;
+          setNetModalView('lobby');
+          showNetError('Не удалось запустить сетевую игру: ' + (e && e.message ? e.message : 'сеть недоступна'));
+          return;
+        }
+        netClient = client;
+        clearNetConnectTimers();
+        netJoinTimer = setTimeout(function () {
+          if (netClient !== client || netRole !== 'guest' || netGameStarted) return;
+          guestLobbyFail('Не удалось подключиться к комнате. Проверьте код и интернет.');
+        }, 12000);
+
+        client.on('connect', function () {
+          if (netClient !== client || netRole !== 'guest') return;
+          client.subscribe(netGuestTopic, { qos: 1 }, function (err) {
+            if (netClient !== client || netRole !== 'guest') return;
+            if (err) {
+              if (!netGameStarted) guestLobbyFail('Не удалось подключиться к комнате');
+              return;
+            }
+            netBrokerReady = true;
+            if (!netGameStarted) netConnectingTextEl.textContent = 'Ожидание ответа хоста…';
+            publishToHost({ type: 'hello', from: netClientId });
+            startNetHeartbeat();
+            if (!netGameStarted) {
+              if (netJoinTimer) clearTimeout(netJoinTimer);
+              netJoinTimer = setTimeout(function () {
+                if (netClient !== client || netRole !== 'guest' || netGameStarted) return;
+                guestLobbyFail('Комната с таким кодом не найдена');
+              }, 6000);
+            }
+          });
+        });
+
+        client.on('message', function (topic, payload) {
+          if (netClient !== client || netRole !== 'guest') return;
+          if (topic !== netGuestTopic) return;
+          let msg;
+          try { msg = JSON.parse(payload.toString('utf8')); } catch (e) { return; }
+          handleGuestMessage(msg);
+        });
+
+        client.on('error', function (e) {
+          if (netClient !== client) return;
+          if (netGameStarted) flashNetStatus('Ошибка сети');
+        });
+
+        client.on('close', function () {
+          if (netClient !== client) return;
+          if (netGameStarted) updateNetBar();
+        });
+
+        client.on('offline', function () {
+          if (netClient !== client) return;
+          if (netGameStarted) updateNetBar();
+        });
+      }
+
+      function handleGuestMessage(msg) {
+        if (!msg || typeof msg !== 'object') return;
+        if (msg.type === 'ping') {
+          netHostLastSeen = Date.now();
+          if (netHostLost && netGameStarted) {
+            netHostLost = false;
+            netResultShown = false;
+            publishToHost({ type: 'hello', from: netClientId });
+          }
+          return;
+        }
+        if (msg.type === 'bye') {
+          if (!netGameStarted) guestLobbyFail('Хост закрыл комнату');
+          else handleGuestHostLost('Соперник закрыл комнату');
+          return;
+        }
+        if (msg.type === 'full') {
+          if (!netGameStarted) guestLobbyFail('Комната уже занята другим игроком');
+          return;
+        }
+        if (msg.type === 'sync') {
+          if (netJoinTimer) {
+            clearTimeout(netJoinTimer);
+            netJoinTimer = null;
+          }
+          netHostLastSeen = Date.now();
+          applyNetworkSnapshot(msg.snapshot);
+        }
+      }
+
+      function handleGuestHostLost(message) {
+        if (netRole !== 'guest' || netHostLost) return;
+        if (!netGameStarted) {
+          guestLobbyFail(message);
+          return;
+        }
+        netHostLost = true;
+        netResultShown = true;
+        stopTimer();
+        updateNetBar();
+        showNetResult('Связь потеряна', message, 'Вернитесь в меню и создайте новую комнату.', false);
+      }
+
+      function cleanupNetworkSession() {
+        netLeaving = true;
+        stopNetTimers();
+        if (netFlashTimer) {
+          clearTimeout(netFlashTimer);
+          netFlashTimer = null;
+        }
+        const client = netClient;
+        const wasRole = netRole;
+        const wasReady = netBrokerReady;
+        const hostTopic = netHostTopic;
+        const guestTopic = netGuestTopic;
+        const clientId = netClientId;
+        const hadGuest = !!netGuestId;
+        netClient = null;
+        netClientId = null;
+        netHostTopic = null;
+        netGuestTopic = null;
+        netBrokerReady = false;
+        netGuestId = null;
+        netGuestLastSeen = 0;
+        netHostLastSeen = 0;
+        netHostLost = false;
+        netRole = null;
+        netCode = null;
+        netGameStarted = false;
+        currentTurn = null;
+        netLoser = null;
+        netResultShown = false;
+        netRematchPending = false;
+        netNextStarter = 'host';
+        if (client) {
+          try {
+            if (client.connected && wasReady) {
+              if (wasRole === 'host' && guestTopic && hadGuest) {
+                client.publish(guestTopic, JSON.stringify({ type: 'bye', from: clientId }), { qos: 1 });
+              } else if (wasRole === 'guest' && hostTopic) {
+                client.publish(hostTopic, JSON.stringify({ type: 'bye', from: clientId }), { qos: 1 });
+              }
+            }
+          } catch (e) {}
+          try { client.end(false); } catch (e) { try { client.end(true); } catch (e2) {} }
+          setTimeout(function () { try { client.end(true); } catch (e) {} }, 400);
+        }
+        setGameMenuDisabled(false);
+        netBarEl.hidden = true;
+        netLeaving = false;
+      }
+
+      function cancelNetLobby() {
+        if (!netGameStarted) cleanupNetworkSession();
+        hideNetModal();
+      }
+
+      function leaveNetwork() {
+        cleanupNetworkSession();
+        hideNetModal();
+        closeNetResultModal();
+        closeMenus();
+        netBarEl.hidden = true;
+        newGame(soloLevel, soloLevel === 'custom' ? soloCustom : null);
+      }
+
+      netCreateBtn.addEventListener('click', startHosting);
+      netJoinBtn.addEventListener('click', startJoining);
+      netCodeInput.addEventListener('keydown', function (e) {
+        if (e.key === 'Enter') {
+          e.preventDefault();
+          startJoining();
+        }
+      });
+      netCodeInput.addEventListener('input', function () {
+        const pos = netCodeInput.selectionStart;
+        netCodeInput.value = normalizeCode(netCodeInput.value);
+        if (typeof pos === 'number') {
+          try { netCodeInput.setSelectionRange(pos, pos); } catch (e) {}
+        }
+      });
+      netCancelBtn.addEventListener('click', cancelNetLobby);
+      netModal.addEventListener('click', function (e) {
+        if (e.target === netModal) cancelNetLobby();
+      });
+      netLeaveBtn.addEventListener('click', leaveNetwork);
+      netResultLeaveBtn.addEventListener('click', leaveNetwork);
+      netRematchBtn.addEventListener('click', requestRematch);
 
       // --- Init ---
       newGame('beginner');
