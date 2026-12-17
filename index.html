@@ -1,0 +1,1270 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Сапёр</title>
+  <style>
+    :root {
+      --bg: #c0c0c0;
+      --light: #ffffff;
+      --mid: #808080;
+      --dark: #404040;
+      --darker: #000000;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      min-height: 100vh;
+      display: flex;
+      align-items: flex-start;
+      justify-content: center;
+      background: #008080;
+      font-family: Tahoma, "MS Sans Serif", Arial, sans-serif;
+      padding: 24px 12px;
+      user-select: none;
+      -webkit-user-select: none;
+    }
+    .window {
+      background: var(--bg);
+      padding: 3px;
+      border-top: 2px solid var(--light);
+      border-left: 2px solid var(--light);
+      border-right: 2px solid #404040;
+      border-bottom: 2px solid #404040;
+      box-shadow: 2px 2px 0 rgba(0,0,0,0.35);
+      display: inline-block;
+    }
+    .titlebar {
+      background: linear-gradient(90deg, #000080, #1084d0);
+      color: #fff;
+      padding: 3px 6px;
+      font-weight: bold;
+      font-size: 13px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 2px;
+      letter-spacing: 0.2px;
+    }
+    .titlebar-left { display: flex; align-items: center; gap: 6px; }
+    .titlebar-icon { width: 16px; height: 16px; display: inline-grid; place-items: center; font-size: 12px; line-height: 1; }
+    .titlebar-buttons { display: flex; gap: 2px; }
+    .titlebar-btn {
+      width: 16px; height: 14px; background: var(--bg);
+      border-top: 1px solid var(--light); border-left: 1px solid var(--light);
+      border-right: 1px solid #404040; border-bottom: 1px solid #404040;
+      color: #000; font-size: 9px; line-height: 12px; text-align: center;
+      font-weight: bold; font-family: inherit; padding: 0;
+    }
+
+    .menubar {
+      display: flex;
+      gap: 2px;
+      padding: 2px 4px 4px;
+      font-size: 12px;
+      color: #000;
+      position: relative;
+    }
+    .menu-item { padding: 2px 6px; cursor: default; position: relative; }
+    .menu-item:hover, .menu-item.open { background: #000080; color: #fff; }
+    .menu-item .u { text-decoration: underline; }
+
+    .dropdown {
+      display: none;
+      position: absolute;
+      top: 100%;
+      left: 0;
+      background: var(--bg);
+      color: #000;
+      min-width: 190px;
+      padding: 2px;
+      border-top: 2px solid var(--light);
+      border-left: 2px solid var(--light);
+      border-right: 2px solid #404040;
+      border-bottom: 2px solid #404040;
+      z-index: 20;
+      box-shadow: 2px 2px 0 rgba(0,0,0,0.25);
+    }
+    .menu-item.open .dropdown { display: block; }
+    .dropdown button {
+      display: flex;
+      align-items: center;
+      width: 100%;
+      background: none;
+      border: none;
+      padding: 4px 20px 4px 26px;
+      font: inherit;
+      font-size: 12px;
+      text-align: left;
+      cursor: default;
+      color: inherit;
+      position: relative;
+      white-space: nowrap;
+    }
+    .dropdown button:hover { background: #000080; color: #fff; }
+    .dropdown button .check {
+      position: absolute;
+      left: 6px;
+      width: 14px;
+      text-align: center;
+      font-size: 11px;
+    }
+    .dropdown .sep {
+      height: 1px;
+      margin: 4px 2px;
+      background: var(--mid);
+      border-bottom: 1px solid var(--light);
+    }
+    .dropdown .shortcut {
+      margin-left: auto;
+      padding-left: 24px;
+      opacity: 0.85;
+    }
+
+    .outer {
+      border-top: 3px solid var(--light);
+      border-left: 3px solid var(--light);
+      border-right: 3px solid var(--mid);
+      border-bottom: 3px solid var(--mid);
+      padding: 6px;
+    }
+
+    .status {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 4px 6px;
+      margin-bottom: 6px;
+      border-top: 2px solid var(--mid);
+      border-left: 2px solid var(--mid);
+      border-right: 2px solid var(--light);
+      border-bottom: 2px solid var(--light);
+      background: var(--bg);
+      gap: 10px;
+    }
+
+    .counter {
+      background: #000;
+      padding: 1px;
+      border-top: 1px solid var(--mid);
+      border-left: 1px solid var(--mid);
+      border-right: 1px solid var(--light);
+      border-bottom: 1px solid var(--light);
+      min-width: 61px;
+      height: 37px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      overflow: hidden;
+    }
+    .digits {
+      font-family: "Consolas", "Courier New", monospace;
+      font-size: 30px;
+      line-height: 1;
+      font-weight: bold;
+      color: #ff0000;
+      letter-spacing: 1px;
+      text-shadow: 0 0 2px rgba(255,0,0,0.5);
+      font-variant-numeric: tabular-nums;
+      transform: scaleY(1.15);
+      display: inline-block;
+    }
+
+    .face-btn {
+      width: 36px;
+      height: 36px;
+      padding: 0;
+      margin: 0 auto;
+      background: var(--bg);
+      border-top: 2px solid var(--light);
+      border-left: 2px solid var(--light);
+      border-right: 2px solid var(--mid);
+      border-bottom: 2px solid var(--mid);
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 22px;
+      line-height: 1;
+      outline: none;
+      flex: 0 0 auto;
+    }
+    .face-btn:active, .face-btn.pressed {
+      border-top: 2px solid var(--mid);
+      border-left: 2px solid var(--mid);
+      border-right: 2px solid var(--light);
+      border-bottom: 2px solid var(--light);
+      padding-top: 2px;
+      padding-left: 2px;
+    }
+    .face { width: 26px; height: 26px; display: block; pointer-events: none; }
+
+    .board-wrap {
+      border-top: 3px solid var(--mid);
+      border-left: 3px solid var(--mid);
+      border-right: 3px solid var(--light);
+      border-bottom: 3px solid var(--light);
+      display: inline-block;
+      background: var(--bg);
+      max-width: 100%;
+      overflow: auto;
+    }
+    .board { display: grid; }
+
+    .cell {
+      width: 24px;
+      height: 24px;
+      padding: 0;
+      margin: 0;
+      border: none;
+      background: var(--bg);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-family: "Arial Black", "Segoe UI Black", Arial, sans-serif;
+      font-size: 16px;
+      font-weight: 900;
+      line-height: 1;
+      cursor: default;
+      position: relative;
+      outline: none;
+    }
+    .cell.covered {
+      border-top: 2px solid var(--light);
+      border-left: 2px solid var(--light);
+      border-right: 2px solid var(--mid);
+      border-bottom: 2px solid var(--mid);
+    }
+    .cell.revealed {
+      border: 1px solid #808080;
+      padding: 1px;
+    }
+    .cell.covered.pressed {
+      border: 1px solid #808080;
+      padding: 1px;
+    }
+    .cell.revealed.mine-hit {
+      background: #ff0000;
+      border: 1px solid #808080;
+    }
+    .cell.wrong-flag::after {
+      content: "✕";
+      position: absolute;
+      color: #ff0000;
+      font-size: 20px;
+      font-weight: bold;
+      line-height: 1;
+      pointer-events: none;
+    }
+    .cell .flag, .cell .mine { width: 15px; height: 15px; display: block; pointer-events: none; }
+
+    .n1 { color: #0000ff; }
+    .n2 { color: #008000; }
+    .n3 { color: #ff0000; }
+    .n4 { color: #000080; }
+    .n5 { color: #800000; }
+    .n6 { color: #008080; }
+    .n7 { color: #000000; }
+    .n8 { color: #808080; }
+
+    .hint {
+      margin-top: 8px;
+      font-size: 11px;
+      color: #1a1a1a;
+      text-align: center;
+      max-width: 100%;
+    }
+
+    .modal-backdrop {
+      display: none;
+      position: fixed;
+      inset: 0;
+      background: rgba(0,0,0,0.15);
+      z-index: 50;
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+    }
+    .modal-backdrop.show { display: flex; }
+    .modal {
+      background: var(--bg);
+      padding: 3px;
+      border-top: 2px solid var(--light);
+      border-left: 2px solid var(--light);
+      border-right: 2px solid #404040;
+      border-bottom: 2px solid #404040;
+      min-width: 280px;
+      max-width: 420px;
+      font-size: 12px;
+      box-shadow: 2px 2px 0 rgba(0,0,0,0.35);
+    }
+    .modal-title {
+      background: linear-gradient(90deg, #000080, #1084d0);
+      color: #fff;
+      padding: 3px 6px;
+      font-weight: bold;
+      margin-bottom: 10px;
+      font-size: 12px;
+    }
+    .modal-body { padding: 0 12px 10px; }
+    .modal-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 8px;
+      gap: 16px;
+    }
+    .modal-row label { min-width: 110px; }
+    .modal-row input {
+      width: 72px;
+      padding: 3px 4px;
+      font: inherit;
+      font-size: 12px;
+      border-top: 2px solid var(--mid);
+      border-left: 2px solid var(--mid);
+      border-right: 2px solid var(--light);
+      border-bottom: 2px solid var(--light);
+      background: #fff;
+      color: #000;
+    }
+    .modal-actions {
+      display: flex;
+      justify-content: flex-end;
+      gap: 8px;
+      padding: 0 12px 12px;
+    }
+    .btn {
+      min-width: 75px;
+      padding: 4px 10px;
+      font: inherit;
+      font-size: 12px;
+      background: var(--bg);
+      border-top: 2px solid var(--light);
+      border-left: 2px solid var(--light);
+      border-right: 2px solid #404040;
+      border-bottom: 2px solid #404040;
+      cursor: pointer;
+      color: #000;
+    }
+    .btn:active {
+      border-top: 2px solid #404040;
+      border-left: 2px solid #404040;
+      border-right: 2px solid var(--light);
+      border-bottom: 2px solid var(--light);
+      padding: 5px 9px 3px 11px;
+    }
+    .btn-default { outline: 1px solid #000; outline-offset: -4px; }
+
+    @media (max-width: 700px) {
+      body { padding: 10px 4px; }
+      .counter { min-width: 54px; height: 34px; }
+      .digits { font-size: 26px; }
+    }
+  </style>
+</head>
+<body>
+  <div class="window" id="window">
+    <div class="titlebar">
+      <div class="titlebar-left">
+        <span class="titlebar-icon" aria-hidden="true">
+          <svg width="16" height="16" viewBox="0 0 16 16" xmlns="http://www.w3.org/2000/svg">
+            <circle cx="8" cy="9" r="4.5" fill="#333"/>
+            <rect x="7.2" y="2" width="1.6" height="3" fill="#666"/>
+            <rect x="6" y="1.5" width="4" height="1.2" fill="#888"/>
+            <path d="M10.5 2 L12 0.5 M12 2 L10.5 0.5" stroke="#ff0" stroke-width="0.8"/>
+            <circle cx="6.5" cy="7.8" r="1" fill="#888"/>
+          </svg>
+        </span>
+        <span>Сапёр</span>
+      </div>
+      <div class="titlebar-buttons" aria-hidden="true">
+        <div class="titlebar-btn">_</div>
+        <div class="titlebar-btn">□</div>
+        <div class="titlebar-btn">×</div>
+      </div>
+    </div>
+
+    <div class="menubar">
+      <div class="menu-item" id="menu-game" tabindex="0">
+        <span><span class="u">И</span>гра</span>
+        <div class="dropdown" id="dropdown-game">
+          <button type="button" data-action="new"><span class="check"></span>Новая<span class="shortcut">F2</span></button>
+          <div class="sep"></div>
+          <button type="button" data-level="beginner"><span class="check" id="check-beginner">✓</span>Новичок</button>
+          <button type="button" data-level="intermediate"><span class="check" id="check-intermediate"></span>Любитель</button>
+          <button type="button" data-level="expert"><span class="check" id="check-expert"></span>Профессионал</button>
+          <button type="button" data-level="custom"><span class="check" id="check-custom"></span>Особый...</button>
+          <div class="sep"></div>
+          <button type="button" data-action="marks"><span class="check" id="check-marks">✓</span>Метки (?)</button>
+          <div class="sep"></div>
+          <button type="button" data-action="best"><span class="check"></span>Лучшие времена...</button>
+        </div>
+      </div>
+      <div class="menu-item" id="menu-help" tabindex="0">
+        <span><span class="u">С</span>правка</span>
+        <div class="dropdown" id="dropdown-help">
+          <button type="button" data-action="about"><span class="check"></span>О программе</button>
+        </div>
+      </div>
+    </div>
+
+    <div class="outer">
+      <div class="status">
+        <div class="counter" aria-label="Осталось мин"><span class="digits" id="mine-counter">010</span></div>
+        <button class="face-btn" id="face-btn" type="button" aria-label="Новая игра" title="Новая игра">
+          <svg class="face" id="face-svg" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg">
+            <circle cx="12" cy="12" r="10" fill="#ffff00" stroke="#000" stroke-width="1"/>
+            <circle cx="8.5" cy="9" r="1.5" fill="#000"/>
+            <circle cx="15.5" cy="9" r="1.5" fill="#000"/>
+            <path d="M7.5 14.5 Q12 18.5 16.5 14.5" fill="none" stroke="#000" stroke-width="1.2" stroke-linecap="round"/>
+          </svg>
+        </button>
+        <div class="counter" aria-label="Время"><span class="digits" id="time-counter">000</span></div>
+      </div>
+
+      <div class="board-wrap">
+        <div class="board" id="board" aria-label="Игровое поле" role="grid"></div>
+      </div>
+    </div>
+  </div>
+  <div class="hint">Левая кнопка — открыть, правая — флаг/вопрос, двойной/средний клик по числу — открыть соседей.</div>
+
+  <div class="modal-backdrop" id="custom-modal">
+    <div class="modal" role="dialog" aria-modal="true" aria-labelledby="custom-title">
+      <div class="modal-title" id="custom-title">Особое поле</div>
+      <div class="modal-body">
+        <div class="modal-row">
+          <label for="custom-height">Высота (9-24):</label>
+          <input type="number" id="custom-height" min="9" max="24" value="9">
+        </div>
+        <div class="modal-row">
+          <label for="custom-width">Ширина (9-30):</label>
+          <input type="number" id="custom-width" min="9" max="30" value="9">
+        </div>
+        <div class="modal-row">
+          <label for="custom-mines">Мины (10-668):</label>
+          <input type="number" id="custom-mines" min="10" max="668" value="10">
+        </div>
+      </div>
+      <div class="modal-actions">
+        <button type="button" class="btn btn-default" id="custom-ok">ОК</button>
+        <button type="button" class="btn" id="custom-cancel">Отмена</button>
+      </div>
+    </div>
+  </div>
+
+  <div class="modal-backdrop" id="about-modal">
+    <div class="modal" role="dialog" aria-modal="true" aria-labelledby="about-title">
+      <div class="modal-title" id="about-title">О программе «Сапёр»</div>
+      <div class="modal-body" style="line-height:1.5;">
+        <p style="margin:0 0 8px;"><strong>Сапёр</strong> — веб-версия классической игры Windows.</p>
+        <p style="margin:0 0 8px;">Цель: открыть все клетки, где нет мин, как можно быстрее.</p>
+        <p style="margin:0 0 8px;"><strong>Управление:</strong><br>
+        Левая кнопка — открыть клетку.<br>
+        Правая кнопка — поставить флажок, затем знак вопроса, затем снять метку.<br>
+        Клик по открытой цифре (или средняя кнопка) — открыть соседние клетки, если вокруг цифры стоит нужное число флажков.<br>
+        F2 или смайлик — новая игра.</p>
+        <p style="margin:0;">Число на клетке показывает, сколько мин находится в восьми соседних клетках.</p>
+      </div>
+      <div class="modal-actions">
+        <button type="button" class="btn btn-default" id="about-ok">ОК</button>
+      </div>
+    </div>
+  </div>
+
+  <div class="modal-backdrop" id="best-modal">
+    <div class="modal" role="dialog" aria-modal="true" aria-labelledby="best-title">
+      <div class="modal-title" id="best-title">Лучшие времена</div>
+      <div class="modal-body">
+        <div class="modal-row"><span>Новичок:</span><strong id="best-beginner">999 сек.</strong></div>
+        <div class="modal-row"><span>Любитель:</span><strong id="best-intermediate">999 сек.</strong></div>
+        <div class="modal-row"><span>Профессионал:</span><strong id="best-expert">999 сек.</strong></div>
+      </div>
+      <div class="modal-actions">
+        <button type="button" class="btn" id="best-reset">Сбросить</button>
+        <button type="button" class="btn btn-default" id="best-ok">ОК</button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    (function () {
+      'use strict';
+
+      // --- Config / presets (classic Windows Minesweeper) ---
+      const LEVELS = {
+        beginner:     { rows: 9,  cols: 9,  mines: 10, name: 'Новичок' },
+        intermediate: { rows: 16, cols: 16, mines: 40, name: 'Любитель' },
+        expert:       { rows: 16, cols: 30, mines: 99, name: 'Профессионал' }
+      };
+
+      const STATE = { READY: 'ready', PLAYING: 'playing', WON: 'won', LOST: 'lost' };
+
+      // --- DOM ---
+      const boardEl = document.getElementById('board');
+      const mineCounterEl = document.getElementById('mine-counter');
+      const timeCounterEl = document.getElementById('time-counter');
+      const faceBtn = document.getElementById('face-btn');
+      const faceSvg = document.getElementById('face-svg');
+      const menuGame = document.getElementById('menu-game');
+      const menuHelp = document.getElementById('menu-help');
+      const customModal = document.getElementById('custom-modal');
+      const aboutModal = document.getElementById('about-modal');
+      const bestModal = document.getElementById('best-modal');
+
+      // --- Game state ---
+      let currentLevel = 'beginner';
+      let rows = 9, cols = 9, totalMines = 10;
+      let grid = []; // 2D cells
+      let gameState = STATE.READY;
+      let revealedCount = 0;
+      let flagsPlaced = 0;
+      let timerId = null;
+      let seconds = 0;
+      let firstClick = true;
+      let useQuestionMarks = true;
+      let mouseDown = false;
+      let mouseDownButton = 0;
+      let chordButtons = 0; // track buttons held for chord
+
+      // --- Faces (inline SVG) ---
+      const FACES = {
+        smile: '<circle cx="12" cy="12" r="10" fill="#ffff00" stroke="#000" stroke-width="1"/><circle cx="8.5" cy="9" r="1.5" fill="#000"/><circle cx="15.5" cy="9" r="1.5" fill="#000"/><path d="M7.5 14.5 Q12 18.5 16.5 14.5" fill="none" stroke="#000" stroke-width="1.2" stroke-linecap="round"/>',
+        pressed: '<circle cx="12" cy="12" r="10" fill="#ffff00" stroke="#000" stroke-width="1"/><circle cx="8.5" cy="9" r="1.5" fill="#000"/><circle cx="15.5" cy="9" r="1.5" fill="#000"/><circle cx="12" cy="15" r="1.8" fill="none" stroke="#000" stroke-width="1"/>',
+        scared: '<circle cx="12" cy="12" r="10" fill="#ffff00" stroke="#000" stroke-width="1"/><circle cx="8.5" cy="9" r="2" fill="none" stroke="#000" stroke-width="0.8"/><circle cx="8.5" cy="9" r="0.8" fill="#000"/><circle cx="15.5" cy="9" r="2" fill="none" stroke="#000" stroke-width="0.8"/><circle cx="15.5" cy="9" r="0.8" fill="#000"/><ellipse cx="12" cy="15.5" rx="2" ry="2.5" fill="none" stroke="#000" stroke-width="1"/>',
+        dead: '<circle cx="12" cy="12" r="10" fill="#ffff00" stroke="#000" stroke-width="1"/><path d="M6.8 7.3 L10.2 10.7 M10.2 7.3 L6.8 10.7" stroke="#000" stroke-width="1.2"/><path d="M13.8 7.3 L17.2 10.7 M17.2 7.3 L13.8 10.7" stroke="#000" stroke-width="1.2"/><path d="M7.5 16.5 Q12 13 16.5 16.5" fill="none" stroke="#000" stroke-width="1.2" stroke-linecap="round"/>',
+        win: '<circle cx="12" cy="12" r="10" fill="#ffff00" stroke="#000" stroke-width="1"/><path d="M6 8.5 L8.5 6.5 L11 8.5" fill="none" stroke="#000" stroke-width="1"/><path d="M13 8.5 L15.5 6.5 L18 8.5" fill="none" stroke="#000" stroke-width="1"/><path d="M7 14 Q12 19 17 14" fill="none" stroke="#000" stroke-width="1.2" stroke-linecap="round"/><path d="M7 14 L17 14" fill="none" stroke="#000" stroke-width="0.6"/>'
+      };
+
+      function setFace(name) {
+        faceSvg.innerHTML = FACES[name] || FACES.smile;
+      }
+
+      // --- Utilities ---
+      function pad3(n) {
+        if (n < 0) {
+          const v = Math.min(99, Math.abs(n));
+          return '-' + String(v).padStart(2, '0');
+        }
+        return String(Math.min(999, n)).padStart(3, '0');
+      }
+
+      function updateMineCounter() {
+        mineCounterEl.textContent = pad3(totalMines - flagsPlaced);
+      }
+
+      function updateTimer() {
+        timeCounterEl.textContent = pad3(seconds);
+      }
+
+      function inBounds(r, c) {
+        return r >= 0 && r < rows && c >= 0 && c < cols;
+      }
+
+      function neighbors(r, c) {
+        const res = [];
+        for (let dr = -1; dr <= 1; dr++) {
+          for (let dc = -1; dc <= 1; dc++) {
+            if (dr === 0 && dc === 0) continue;
+            const nr = r + dr, nc = c + dc;
+            if (inBounds(nr, nc)) res.push([nr, nc]);
+          }
+        }
+        return res;
+      }
+
+      function getCell(r, c) {
+        return grid[r][c];
+      }
+
+      // --- Board creation ---
+      function makeCell(r, c) {
+        return {
+          r, c,
+          mine: false,
+          revealed: false,
+          flagged: false,
+          question: false,
+          adjacent: 0,
+          el: null
+        };
+      }
+
+      function buildBoard() {
+        boardEl.innerHTML = '';
+        boardEl.style.gridTemplateColumns = `repeat(${cols}, 24px)`;
+        boardEl.style.gridTemplateRows = `repeat(${rows}, 24px)`;
+        grid = [];
+        for (let r = 0; r < rows; r++) {
+          const row = [];
+          for (let c = 0; c < cols; c++) {
+            const cell = makeCell(r, c);
+            const el = document.createElement('div');
+            el.className = 'cell covered';
+            el.dataset.r = String(r);
+            el.dataset.c = String(c);
+            el.setAttribute('role', 'gridcell');
+            el.setAttribute('aria-label', 'Закрытая клетка');
+            // Mouse events
+            el.addEventListener('mousedown', onCellMouseDown);
+            el.addEventListener('mouseenter', onCellMouseEnter);
+            el.addEventListener('mouseleave', onCellMouseLeave);
+            el.addEventListener('mouseup', onCellMouseUp);
+            el.addEventListener('contextmenu', function (e) { e.preventDefault(); });
+            cell.el = el;
+            row.push(cell);
+            boardEl.appendChild(el);
+          }
+          grid.push(row);
+        }
+      }
+
+      function placeMines(safeR, safeC) {
+        // Keep first click and its neighbors safe (classic behavior)
+        const forbidden = new Set();
+        for (let dr = -1; dr <= 1; dr++) {
+          for (let dc = -1; dc <= 1; dc++) {
+            const nr = safeR + dr, nc = safeC + dc;
+            if (inBounds(nr, nc)) forbidden.add(nr + ',' + nc);
+          }
+        }
+        // If board is too small (custom), shrink forbidden to just the clicked cell
+        const available = rows * cols - forbidden.size;
+        if (available < totalMines) {
+          forbidden.clear();
+          forbidden.add(safeR + ',' + safeC);
+        }
+
+        let placed = 0;
+        while (placed < totalMines) {
+          const r = Math.floor(Math.random() * rows);
+          const c = Math.floor(Math.random() * cols);
+          const key = r + ',' + c;
+          if (forbidden.has(key)) continue;
+          const cell = getCell(r, c);
+          if (cell.mine) continue;
+          cell.mine = true;
+          placed++;
+        }
+
+        // Compute adjacents
+        for (let r = 0; r < rows; r++) {
+          for (let c = 0; c < cols; c++) {
+            const cell = getCell(r, c);
+            if (cell.mine) { cell.adjacent = -1; continue; }
+            let count = 0;
+            for (const [nr, nc] of neighbors(r, c)) {
+              if (getCell(nr, nc).mine) count++;
+            }
+            cell.adjacent = count;
+          }
+        }
+      }
+
+      function resetGame() {
+        stopTimer();
+        seconds = 0;
+        updateTimer();
+        flagsPlaced = 0;
+        revealedCount = 0;
+        firstClick = true;
+        gameState = STATE.READY;
+        setFace('smile');
+        updateMineCounter();
+        buildBoard();
+      }
+
+      function newGame(level, custom) {
+        if (level && level !== 'custom') {
+          currentLevel = level;
+          const p = LEVELS[level];
+          rows = p.rows; cols = p.cols; totalMines = p.mines;
+        } else if (level === 'custom' && custom) {
+          currentLevel = 'custom';
+          rows = custom.rows; cols = custom.cols; totalMines = custom.mines;
+        }
+        syncMenuChecks();
+        resetGame();
+      }
+
+      // --- Timer ---
+      function startTimer() {
+        if (timerId) return;
+        timerId = setInterval(function () {
+          if (seconds < 999) {
+            seconds++;
+            updateTimer();
+          }
+        }, 1000);
+      }
+      function stopTimer() {
+        if (timerId) {
+          clearInterval(timerId);
+          timerId = null;
+        }
+      }
+
+      // --- Rendering ---
+      function renderCell(cell) {
+        const el = cell.el;
+        el.className = 'cell';
+        el.innerHTML = '';
+        el.style.color = '';
+        el.style.fontSize = '';
+        el.style.fontWeight = '';
+        el.style.fontFamily = '';
+
+        if (cell.revealed) {
+          el.classList.add('revealed');
+          if (cell.mine) {
+            el.innerHTML = mineSvg();
+            if (cell.exploded) el.classList.add('mine-hit');
+            el.setAttribute('aria-label', 'Мина');
+          } else if (cell.adjacent > 0) {
+            el.textContent = String(cell.adjacent);
+            el.classList.add('n' + cell.adjacent);
+            el.setAttribute('aria-label', 'Число ' + cell.adjacent);
+          } else {
+            el.setAttribute('aria-label', 'Пустая клетка');
+          }
+        } else {
+          el.classList.add('covered');
+          if (cell.flagged) {
+            el.innerHTML = flagSvg();
+            el.setAttribute('aria-label', 'Флажок');
+          } else if (cell.question) {
+            el.textContent = '?';
+            el.style.color = '#000';
+            el.style.fontSize = '16px';
+            el.style.fontWeight = 'bold';
+            el.style.fontFamily = 'Tahoma, Arial, sans-serif';
+            el.setAttribute('aria-label', 'Вопрос');
+          } else {
+            el.setAttribute('aria-label', 'Закрытая клетка');
+          }
+        }
+      }
+
+      function flagSvg() {
+        return '<svg class="flag" viewBox="0 0 16 16" xmlns="http://www.w3.org/2000/svg">' +
+          '<rect x="7" y="3" width="1.5" height="9" fill="#000"/>' +
+          '<polygon points="8.5,3 8.5,9 2.5,6" fill="#ff0000"/>' +
+          '<rect x="4" y="11.5" width="8" height="1.5" fill="#000"/>' +
+          '<rect x="5.5" y="10.5" width="5" height="1.2" fill="#000"/>' +
+        '</svg>';
+      }
+
+      function mineSvg() {
+        return '<svg class="mine" viewBox="0 0 16 16" xmlns="http://www.w3.org/2000/svg">' +
+          '<circle cx="8" cy="8" r="4" fill="#000"/>' +
+          '<rect x="7.2" y="1" width="1.6" height="14" fill="#000"/>' +
+          '<rect x="1" y="7.2" width="14" height="1.6" fill="#000"/>' +
+          '<rect x="2.8" y="2.8" width="1.6" height="1.6" fill="#000" transform="rotate(0 3.6 3.6)"/>' +
+          '<rect x="11.6" y="2.8" width="1.6" height="1.6" fill="#000"/>' +
+          '<rect x="2.8" y="11.6" width="1.6" height="1.6" fill="#000"/>' +
+          '<rect x="11.6" y="11.6" width="1.6" height="1.6" fill="#000"/>' +
+          '<circle cx="6.5" cy="6.5" r="1.2" fill="#fff"/>' +
+        '</svg>';
+      }
+
+      function renderAll() {
+        for (let r = 0; r < rows; r++) {
+          for (let c = 0; c < cols; c++) {
+            renderCell(getCell(r, c));
+          }
+        }
+      }
+
+      // --- Game logic ---
+      function reveal(cell) {
+        if (cell.revealed || cell.flagged) return;
+        cell.revealed = true;
+        cell.question = false;
+        revealedCount++;
+        renderCell(cell);
+
+        if (cell.mine) {
+          cell.exploded = true;
+          renderCell(cell);
+          loseGame();
+          return;
+        }
+
+        if (cell.adjacent === 0) {
+          // flood fill
+          const queue = [[cell.r, cell.c]];
+          while (queue.length) {
+            const [cr, cc] = queue.shift();
+            for (const [nr, nc] of neighbors(cr, cc)) {
+              const n = getCell(nr, nc);
+              if (n.revealed || n.flagged || n.mine) continue;
+              n.revealed = true;
+              n.question = false;
+              revealedCount++;
+              renderCell(n);
+              if (n.adjacent === 0) queue.push([nr, nc]);
+            }
+          }
+        }
+
+        checkWin();
+      }
+
+      function checkWin() {
+        if (gameState === STATE.LOST || gameState === STATE.WON) return;
+        const safeCells = rows * cols - totalMines;
+        if (revealedCount === safeCells) {
+          winGame();
+        }
+      }
+
+      function winGame() {
+        gameState = STATE.WON;
+        stopTimer();
+        setFace('win');
+        // Flag all unflagged mines
+        for (let r = 0; r < rows; r++) {
+          for (let c = 0; c < cols; c++) {
+            const cell = getCell(r, c);
+            if (cell.mine && !cell.flagged) {
+              cell.flagged = true;
+              flagsPlaced++;
+              renderCell(cell);
+            }
+          }
+        }
+        updateMineCounter();
+        saveBestTime();
+      }
+
+      function loseGame() {
+        gameState = STATE.LOST;
+        stopTimer();
+        setFace('dead');
+        // Reveal all mines, mark wrong flags
+        for (let r = 0; r < rows; r++) {
+          for (let c = 0; c < cols; c++) {
+            const cell = getCell(r, c);
+            if (cell.mine && !cell.flagged && !cell.exploded) {
+              cell.revealed = true;
+              renderCell(cell);
+            }
+            if (!cell.mine && cell.flagged) {
+              cell.revealed = true;
+              // show it as wrong flag
+              const el = cell.el;
+              el.className = 'cell revealed wrong-flag';
+              el.innerHTML = mineSvg();
+              el.setAttribute('aria-label', 'Неверный флаг');
+            }
+          }
+        }
+      }
+
+      function toggleFlag(cell) {
+        if (cell.revealed) return;
+        if (!cell.flagged && !cell.question) {
+          cell.flagged = true;
+          flagsPlaced++;
+        } else if (cell.flagged) {
+          cell.flagged = false;
+          flagsPlaced--;
+          if (useQuestionMarks) {
+            cell.question = true;
+          } else {
+            cell.question = false;
+          }
+        } else if (cell.question) {
+          cell.question = false;
+        }
+        updateMineCounter();
+        renderCell(cell);
+      }
+
+      function chord(cell) {
+        if (!cell.revealed || cell.adjacent <= 0) return;
+        let flaggedAround = 0;
+        for (const [nr, nc] of neighbors(cell.r, cell.c)) {
+          if (getCell(nr, nc).flagged) flaggedAround++;
+        }
+        if (flaggedAround !== cell.adjacent) return;
+        for (const [nr, nc] of neighbors(cell.r, cell.c)) {
+          const n = getCell(nr, nc);
+          if (!n.revealed && !n.flagged) {
+            reveal(n);
+            if (gameState === STATE.LOST) return;
+          }
+        }
+      }
+
+      function handlePrimaryAction(cell) {
+        if (gameState === STATE.WON || gameState === STATE.LOST) return;
+        if (cell.flagged) return;
+
+        if (firstClick) {
+          firstClick = false;
+          placeMines(cell.r, cell.c);
+          gameState = STATE.PLAYING;
+          startTimer();
+        }
+        reveal(cell);
+      }
+
+      // --- Mouse handling (supports chord like classic) ---
+      function getCellFromEvent(e) {
+        const el = e.target.closest('.cell');
+        if (!el) return null;
+        const r = parseInt(el.dataset.r, 10);
+        const c = parseInt(el.dataset.c, 10);
+        if (!inBounds(r, c)) return null;
+        return getCell(r, c);
+      }
+
+      function onCellMouseDown(e) {
+        e.preventDefault();
+        const cell = getCellFromEvent(e);
+        if (!cell) return;
+        mouseDown = true;
+        mouseDownButton = e.button;
+        chordButtons = e.buttons;
+
+        if (gameState === STATE.WON || gameState === STATE.LOST) return;
+
+        // Middle or both buttons: chord preview
+        if (e.buttons === 3 || e.button === 1) {
+          pressChordArea(cell);
+          setFace('scared');
+          return;
+        }
+
+        if (e.button === 0) {
+          if (!cell.revealed && !cell.flagged) {
+            cell.el.classList.add('pressed');
+            setFace('scared');
+          }
+        } else if (e.button === 2) {
+          // Classic behavior: place flag on right-button press
+          toggleFlag(cell);
+        }
+      }
+
+      function onCellMouseEnter(e) {
+        const cell = getCellFromEvent(e);
+        if (!cell) return;
+        if (!mouseDown) return;
+        if (gameState === STATE.WON || gameState === STATE.LOST) return;
+
+        // clear previous pressed visuals
+        clearPressedVisuals();
+
+        if (chordButtons === 3 || mouseDownButton === 1) {
+          pressChordArea(cell);
+          setFace('scared');
+        } else if (mouseDownButton === 0) {
+          if (!cell.revealed && !cell.flagged) {
+            cell.el.classList.add('pressed');
+            setFace('scared');
+          } else {
+            setFace('smile');
+          }
+        }
+      }
+
+      function onCellMouseLeave(e) {
+        // handled by enter/clear on next; but also clear when leaving board
+      }
+
+      function onCellMouseUp(e) {
+        e.preventDefault();
+        const cell = getCellFromEvent(e);
+        const wasChord = (chordButtons === 3 || mouseDownButton === 1);
+        const button = mouseDownButton;
+        clearPressedVisuals();
+        mouseDown = false;
+        mouseDownButton = 0;
+        chordButtons = 0;
+
+        if (gameState === STATE.WON || gameState === STATE.LOST) {
+          setFace(gameState === STATE.WON ? 'win' : 'dead');
+          return;
+        }
+
+        setFace('smile');
+        if (!cell) return;
+
+        if (wasChord) {
+          chord(cell);
+          return;
+        }
+
+        if (button === 0) {
+          handlePrimaryAction(cell);
+        }
+        // Right button is handled on mousedown (classic Minesweeper feel).
+      }
+
+      // Also handle right click via contextmenu for flagging (more reliable across browsers)
+      boardEl.addEventListener('contextmenu', function (e) {
+        e.preventDefault();
+      });
+      // Use auxclick/mouseup for right-button flagging; mousedown sets state.
+      // We'll also listen at document level for mouseup to reset face.
+      document.addEventListener('mouseup', function (e) {
+        if (!mouseDown) return;
+        // If mouseup happened outside a cell
+        if (!e.target.closest('.cell')) {
+          clearPressedVisuals();
+          mouseDown = false;
+          mouseDownButton = 0;
+          chordButtons = 0;
+          if (gameState === STATE.PLAYING || gameState === STATE.READY) setFace('smile');
+          else if (gameState === STATE.WON) setFace('win');
+          else if (gameState === STATE.LOST) setFace('dead');
+        }
+      });
+
+      // Prevent native drag
+      boardEl.addEventListener('dragstart', function (e) { e.preventDefault(); });
+
+      function clearPressedVisuals() {
+        const pressed = boardEl.querySelectorAll('.cell.pressed');
+        for (let i = 0; i < pressed.length; i++) pressed[i].classList.remove('pressed');
+      }
+
+      function pressChordArea(centerCell) {
+        const cells = [centerCell, ...neighbors(centerCell.r, centerCell.c).map(([r, c]) => getCell(r, c))];
+        for (const cell of cells) {
+          if (!cell.revealed && !cell.flagged) {
+            cell.el.classList.add('pressed');
+          }
+        }
+      }
+
+      // --- Face button ---
+      faceBtn.addEventListener('mousedown', function (e) {
+        if (e.button !== 0) return;
+        faceBtn.classList.add('pressed');
+        setFace('pressed');
+      });
+      faceBtn.addEventListener('mouseleave', function () {
+        faceBtn.classList.remove('pressed');
+        if (gameState === STATE.WON) setFace('win');
+        else if (gameState === STATE.LOST) setFace('dead');
+        else setFace('smile');
+      });
+      faceBtn.addEventListener('mouseup', function (e) {
+        if (e.button !== 0) return;
+        if (faceBtn.classList.contains('pressed')) {
+          faceBtn.classList.remove('pressed');
+          newGame(currentLevel, currentLevel === 'custom' ? { rows, cols, mines: totalMines } : null);
+        }
+      });
+      // Also support click for keyboard activation
+      faceBtn.addEventListener('click', function (e) {
+        // handled by mouseup; but keyboard triggers click
+        if (e.detail === 0) {
+          newGame(currentLevel, currentLevel === 'custom' ? { rows, cols, mines: totalMines } : null);
+        }
+      });
+
+      // --- Menus ---
+      function closeMenus() {
+        menuGame.classList.remove('open');
+        menuHelp.classList.remove('open');
+      }
+      function toggleMenu(menuEl) {
+        const isOpen = menuEl.classList.contains('open');
+        closeMenus();
+        if (!isOpen) menuEl.classList.add('open');
+      }
+
+      menuGame.addEventListener('click', function (e) {
+        if (e.target.closest('.dropdown button')) return;
+        toggleMenu(menuGame);
+      });
+      menuHelp.addEventListener('click', function (e) {
+        if (e.target.closest('.dropdown button')) return;
+        toggleMenu(menuHelp);
+      });
+      // Hover switching when a menu is already open
+      [menuGame, menuHelp].forEach(function (m) {
+        m.addEventListener('mouseenter', function () {
+          if ((menuGame.classList.contains('open') || menuHelp.classList.contains('open')) && !m.classList.contains('open')) {
+            closeMenus();
+            m.classList.add('open');
+          }
+        });
+      });
+
+      document.addEventListener('click', function (e) {
+        if (!e.target.closest('.menu-item')) closeMenus();
+      });
+
+      // Menu actions
+      document.getElementById('dropdown-game').addEventListener('click', function (e) {
+        const btn = e.target.closest('button');
+        if (!btn) return;
+        const action = btn.dataset.action;
+        const level = btn.dataset.level;
+
+        if (action === 'new') {
+          newGame(currentLevel, currentLevel === 'custom' ? { rows, cols, mines: totalMines } : null);
+        } else if (level && level !== 'custom') {
+          newGame(level);
+        } else if (level === 'custom') {
+          openCustomModal();
+        } else if (action === 'marks') {
+          useQuestionMarks = !useQuestionMarks;
+          syncMenuChecks();
+          // If turning off marks, clear existing question marks
+          if (!useQuestionMarks) {
+            for (let r = 0; r < rows; r++) {
+              for (let c = 0; c < cols; c++) {
+                const cell = getCell(r, c);
+                if (cell.question && !cell.revealed) {
+                  cell.question = false;
+                  renderCell(cell);
+                }
+              }
+            }
+          }
+        } else if (action === 'best') {
+          openBestModal();
+        }
+        closeMenus();
+      });
+
+      document.getElementById('dropdown-help').addEventListener('click', function (e) {
+        const btn = e.target.closest('button');
+        if (!btn) return;
+        if (btn.dataset.action === 'about') {
+          openAboutModal();
+        }
+        closeMenus();
+      });
+
+      function syncMenuChecks() {
+        document.getElementById('check-beginner').textContent = currentLevel === 'beginner' ? '✓' : '';
+        document.getElementById('check-intermediate').textContent = currentLevel === 'intermediate' ? '✓' : '';
+        document.getElementById('check-expert').textContent = currentLevel === 'expert' ? '✓' : '';
+        document.getElementById('check-custom').textContent = currentLevel === 'custom' ? '✓' : '';
+        document.getElementById('check-marks').textContent = useQuestionMarks ? '✓' : '';
+      }
+
+      // --- Custom modal ---
+      const customHeight = document.getElementById('custom-height');
+      const customWidth = document.getElementById('custom-width');
+      const customMines = document.getElementById('custom-mines');
+
+      function openCustomModal() {
+        customHeight.value = rows;
+        customWidth.value = cols;
+        customMines.value = totalMines;
+        customModal.classList.add('show');
+        customHeight.focus();
+        customHeight.select();
+      }
+      function closeCustomModal() {
+        customModal.classList.remove('show');
+      }
+
+      document.getElementById('custom-ok').addEventListener('click', function () {
+        let h = clampInt(parseInt(customHeight.value, 10), 9, 24);
+        let w = clampInt(parseInt(customWidth.value, 10), 9, 30);
+        const maxMines = Math.max(10, (h * w) - 1);
+        let m = clampInt(parseInt(customMines.value, 10), 10, Math.min(668, maxMines));
+        // also ensure at least 1 safe cell
+        if (m > h * w - 1) m = h * w - 1;
+        customHeight.value = h;
+        customWidth.value = w;
+        customMines.value = m;
+        closeCustomModal();
+        newGame('custom', { rows: h, cols: w, mines: m });
+      });
+      document.getElementById('custom-cancel').addEventListener('click', closeCustomModal);
+      customModal.addEventListener('click', function (e) {
+        if (e.target === customModal) closeCustomModal();
+      });
+
+      function clampInt(v, min, max) {
+        if (isNaN(v)) return min;
+        return Math.min(max, Math.max(min, v));
+      }
+
+      // --- About modal ---
+      function openAboutModal() { aboutModal.classList.add('show'); }
+      function closeAboutModal() { aboutModal.classList.remove('show'); }
+      document.getElementById('about-ok').addEventListener('click', closeAboutModal);
+      aboutModal.addEventListener('click', function (e) { if (e.target === aboutModal) closeAboutModal(); });
+
+      // --- Best times ---
+      const BEST_KEY = 'minesweeper_best_times_v1';
+      function loadBest() {
+        try {
+          const raw = localStorage.getItem(BEST_KEY);
+          if (!raw) return { beginner: null, intermediate: null, expert: null };
+          const parsed = JSON.parse(raw);
+          return {
+            beginner: parsed.beginner || null,
+            intermediate: parsed.intermediate || null,
+            expert: parsed.expert || null
+          };
+        } catch (e) {
+          return { beginner: null, intermediate: null, expert: null };
+        }
+      }
+      function saveBest(best) {
+        try { localStorage.setItem(BEST_KEY, JSON.stringify(best)); } catch (e) { /* ignore */ }
+      }
+      function saveBestTime() {
+        if (currentLevel === 'custom') return;
+        const best = loadBest();
+        const prev = best[currentLevel];
+        if (prev === null || seconds < prev) {
+          best[currentLevel] = seconds;
+          saveBest(best);
+          // show best modal on new record
+          openBestModal();
+        }
+      }
+      function renderBest() {
+        const best = loadBest();
+        document.getElementById('best-beginner').textContent = best.beginner === null ? '999 сек.' : (best.beginner + ' сек.');
+        document.getElementById('best-intermediate').textContent = best.intermediate === null ? '999 сек.' : (best.intermediate + ' сек.');
+        document.getElementById('best-expert').textContent = best.expert === null ? '999 сек.' : (best.expert + ' сек.');
+      }
+      function openBestModal() { renderBest(); bestModal.classList.add('show'); }
+      function closeBestModal() { bestModal.classList.remove('show'); }
+      document.getElementById('best-ok').addEventListener('click', closeBestModal);
+      document.getElementById('best-reset').addEventListener('click', function () {
+        saveBest({ beginner: null, intermediate: null, expert: null });
+        renderBest();
+      });
+      bestModal.addEventListener('click', function (e) { if (e.target === bestModal) closeBestModal(); });
+
+      // --- Keyboard / global ---
+      window.addEventListener('keydown', function (e) {
+        if (e.key === 'F2') {
+          e.preventDefault();
+          newGame(currentLevel, currentLevel === 'custom' ? { rows, cols, mines: totalMines } : null);
+        }
+        if (e.key === 'Escape') {
+          closeMenus();
+          closeCustomModal();
+          closeAboutModal();
+          closeBestModal();
+        }
+      });
+
+      // Prevent context menu on the whole game window (classic feel)
+      document.getElementById('window').addEventListener('contextmenu', function (e) {
+        e.preventDefault();
+      });
+
+      // --- Init ---
+      newGame('beginner');
+    })();
+  </script>
+</body>
+</html>
